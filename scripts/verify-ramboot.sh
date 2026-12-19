@@ -94,53 +94,191 @@ else
     fi
 fi
 
-# DTB verification: all 8 MTD partitions read-only and usb@9100000 disabled
-DTB="$(find "${OPENWRT_DIR}/build_dir/target-"* \( -name 'image-zx279128s-zte-zxhn-e1600.dtb' -o -name 'zx279128s-zte-zxhn-e1600.dtb' \) -type f 2>/dev/null | head -n 1 || true)"
+# Direct appended FDT extraction & verification from <uImage>
 DTC="$(command -v dtc || true)"
 if [[ -z "${DTC}" ]]; then
     DTC="$(find "${OPENWRT_DIR}/build_dir/target-"* -path '*/scripts/dtc/dtc' -type f -executable 2>/dev/null | head -n 1 || true)"
 fi
 
-if [[ -z "${DTB}" ]]; then
-    fail "Could not locate built zx279128s-zte-zxhn-e1600.dtb"
-elif [[ -z "${DTC}" ]]; then
-    fail "Could not locate dtc to decompile ${DTB}"
+if [[ -z "${DTC}" ]]; then
+    fail "Could not locate dtc to decompile appended FDT from ${UIMAGE}"
 else
-    echo "=== DTB check (${DTB}) ==="
-    python3 - "${DTC}" "${DTB}" <<'PY' || FAIL=1
+    echo "=== Direct appended FDT check (${UIMAGE}) ==="
+    python3 - "${DTC}" "${UIMAGE}" <<'PY' || FAIL=1
 import re
+import struct
 import subprocess
 import sys
 
-dtc, dtb = sys.argv[1], sys.argv[2]
-dts = subprocess.check_output([dtc, "-I", "dtb", "-O", "dts", dtb], text=True, stderr=subprocess.DEVNULL)
+dtc, uimage_path = sys.argv[1], sys.argv[2]
 
-# Parse partition@ nodes inside partitions { ... }
-part_blocks = re.findall(r'(partition@[0-9a-fA-F]+\s*\{[^}]*\})', dts, re.S)
-if len(part_blocks) != 8:
-    print(f"[FAIL] Expected 8 MTD partitions in DTB, found {len(part_blocks)}", file=sys.stderr)
+with open(uimage_path, "rb") as f:
+    data = f.read()
+
+# Find the last valid FDT (magic 0xd00dfeed, version == 17, valid totalsize)
+FDT_MAGIC = b"\xd0\x0d\xfe\xed"
+fdt_bytes = None
+fdt_offset = None
+pos = data.rfind(FDT_MAGIC)
+while pos != -1:
+    if pos + 40 <= len(data):
+        magic, totalsize, off_dt_struct, off_dt_strings, off_mem_rsvmap, version, last_comp_version = struct.unpack_from(">IIIIIII", data, pos)
+        if (
+            magic == 0xd00dfeed
+            and version == 17
+            and 40 <= totalsize <= len(data) - pos
+            and off_dt_struct < totalsize
+            and off_dt_strings < totalsize
+            and off_mem_rsvmap < totalsize
+        ):
+            fdt_bytes = data[pos : pos + totalsize]
+            fdt_offset = pos
+            break
+    pos = data.rfind(FDT_MAGIC, 0, pos)
+
+if fdt_bytes is None:
+    print(f"[FAIL] No valid appended FDT found inside {uimage_path}", file=sys.stderr)
+    sys.exit(1)
+print(f"[PASS] Extracted appended FDT at offset 0x{fdt_offset:x} ({len(fdt_bytes)} bytes)")
+
+proc = subprocess.run(
+    [dtc, "-I", "dtb", "-O", "dts", "-q"],
+    input=fdt_bytes,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+    check=False,
+)
+if proc.returncode != 0:
+    print(f"[FAIL] dtc failed to decompile appended FDT: {proc.stderr.decode(errors='replace')}", file=sys.stderr)
+    sys.exit(1)
+dts = proc.stdout.decode("utf-8", errors="replace")
+
+
+def parse_dts_tree(text):
+    """Minimal brace-depth DTS node parser returning nested dicts of properties and children."""
+    root = {"_name": "/", "_props": [], "_children": []}
+    stack = [root]
+    buf = []
+    i = 0
+    n = len(text)
+    in_str = False
+    while i < n:
+        ch = text[i]
+        if in_str:
+            buf.append(ch)
+            if ch == "\\" and i + 1 < n:
+                i += 1
+                buf.append(text[i])
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+            buf.append(ch)
+        elif ch == "{":
+            name = "".join(buf).strip()
+            buf.clear()
+            node = {"_name": name, "_props": [], "_children": []}
+            stack[-1]["_children"].append(node)
+            stack.append(node)
+        elif ch == "}":
+            buf.clear()
+            if len(stack) > 1:
+                stack.pop()
+        elif ch == ";":
+            stmt = "".join(buf).strip()
+            buf.clear()
+            if stmt:
+                stack[-1]["_props"].append(stmt)
+        else:
+            buf.append(ch)
+        i += 1
+    return root
+
+
+def find_nodes(node, predicate):
+    matches = []
+    if predicate(node):
+        matches.append(node)
+    for child in node["_children"]:
+        matches.extend(find_nodes(child, predicate))
+    return matches
+
+
+def prop_has(node, pattern):
+    return any(re.search(pattern, p) for p in node["_props"])
+
+
+def parse_reg_u32(node):
+    for p in node["_props"]:
+        m = re.match(r'^reg\s*=\s*<([^>]+)>$', p)
+        if m:
+            vals = [int(tok, 16) for tok in m.group(1).split()]
+            if len(vals) >= 2:
+                return vals[0], vals[1]
+    return None
+
+
+tree = parse_dts_tree(dts)
+
+# 1. All 8 MTD partitions marked read-only and spanning exact 0x00000000..0x08000000 contiguously
+part_nodes = find_nodes(tree, lambda n: re.match(r'^partition@[0-9a-fA-F]+$', n["_name"]))
+if len(part_nodes) != 8:
+    print(f"[FAIL] Expected 8 MTD partitions in appended FDT, found {len(part_nodes)}", file=sys.stderr)
     sys.exit(1)
 
 missing_ro = []
-for blk in part_blocks:
-    name = blk.split("{", 1)[0].strip()
-    if not re.search(r'\bread-only\s*;', blk):
-        missing_ro.append(name)
+ranges = []
+for node in part_nodes:
+    if not prop_has(node, r'^read-only$'):
+        missing_ro.append(node["_name"])
+    reg = parse_reg_u32(node)
+    if reg is None:
+        print(f"[FAIL] Could not parse reg for {node['_name']}", file=sys.stderr)
+        sys.exit(1)
+    ranges.append((reg[0], reg[0] + reg[1], node["_name"]))
 
 if missing_ro:
     print(f"[FAIL] MTD partitions missing read-only: {', '.join(missing_ro)}", file=sys.stderr)
     sys.exit(1)
-print(f"[PASS] All {len(part_blocks)} MTD partitions are marked read-only")
 
-# Check usb@9100000 is disabled
-m = re.search(r'usb@9100000\s*\{([^}]*)\}', dts, re.S)
-if not m:
-    print("[FAIL] Node usb@9100000 not found in DTB", file=sys.stderr)
+ranges.sort(key=lambda r: r[0])
+expected_start = 0x00000000
+for start, end, name in ranges:
+    if start != expected_start:
+        print(
+            f"[FAIL] MTD partition discontinuity at {name}: expected 0x{expected_start:08x}, got 0x{start:08x}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    expected_start = end
+
+if expected_start != 0x08000000:
+    print(
+        f"[FAIL] MTD partitions end at 0x{expected_start:08x}, expected 0x08000000 (128 MiB)",
+        file=sys.stderr,
+    )
     sys.exit(1)
-if not re.search(r'status\s*=\s*"disabled"\s*;', m.group(1)):
-    print("[FAIL] usb@9100000 is NOT disabled in DTB", file=sys.stderr)
+print("[PASS] All 8 MTD partitions are marked read-only and span 0x00000000..0x08000000 contiguously")
+
+# 2. usb@9100000 has status = "disabled"
+usb_nodes = find_nodes(tree, lambda n: n["_name"] == "usb@9100000")
+if len(usb_nodes) != 1:
+    print(f"[FAIL] Expected 1 usb@9100000 node in appended FDT, found {len(usb_nodes)}", file=sys.stderr)
+    sys.exit(1)
+if not prop_has(usb_nodes[0], r'^status\s*=\s*"disabled"$'):
+    print('[FAIL] usb@9100000 is NOT status = "disabled" in appended FDT', file=sys.stderr)
     sys.exit(1)
 print('[PASS] usb@9100000 has status = "disabled"')
+
+# 3. cache-controller@c00000 has zte,l2c-io-read-lock;
+l2c_nodes = find_nodes(tree, lambda n: n["_name"] == "cache-controller@c00000")
+if len(l2c_nodes) != 1:
+    print(f"[FAIL] Expected 1 cache-controller@c00000 node in appended FDT, found {len(l2c_nodes)}", file=sys.stderr)
+    sys.exit(1)
+if not prop_has(l2c_nodes[0], r'^zte,l2c-io-read-lock$'):
+    print("[FAIL] cache-controller@c00000 is missing zte,l2c-io-read-lock; in appended FDT", file=sys.stderr)
+    sys.exit(1)
+print("[PASS] cache-controller@c00000 has zte,l2c-io-read-lock")
 PY
 fi
 

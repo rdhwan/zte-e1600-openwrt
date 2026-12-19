@@ -13,10 +13,17 @@ zte_caldata_from_jffs2() {
 	[ -n "$part" ] || caldata_die "no mtd device found for partition wifi"
 
 	mkdir -p $dir
-	mount -t jffs2 -o ro $part $dir || caldata_die "failed to mount $part"
+	mount -t jffs2 -o ro $part $dir || {
+		rmdir $dir
+		caldata_die "failed to mount $part"
+	}
 	# An MT7915 calibration starts with the chip ID 0x7915 (little endian)
 	if [ "$(hexdump -v -n 2 -e '2/1 "%02x"' $dir/caldata 2>/dev/null)" = "1579" ]; then
-		caldata_from_file $dir/caldata 0x0 0xe00
+		if ! (caldata_from_file $dir/caldata 0x0 0xe00); then
+			umount $dir
+			rmdir $dir
+			caldata_die "failed to extract calibration data from $dir/caldata"
+		fi
 	else
 		echo "caldata: no MT7915 calibration in $part"
 	fi
