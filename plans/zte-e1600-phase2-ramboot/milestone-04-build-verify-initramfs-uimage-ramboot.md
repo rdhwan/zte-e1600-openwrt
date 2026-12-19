@@ -9,6 +9,6 @@ Build ONLY the non-destructive soft-float initramfs uImage-ramboot with kmod-mt7
 3. Verify mkimage -l reports Load/Entry 0x48008000 and readelf confirms soft-float ABI.
 
 ## Todos
-- [ ] [build] Configure .config for zte_zxhn-e1600 initramfs with mt7915e, nand-utils, and SSH/SFTP
-- [ ] [build] Build initramfs uImage-ramboot
-- [ ] [build] Verify mkimage -l (0x48008000 load/entry) and soft-float ELF ABI
+- [x] [build] Configure .config for zte_zxhn-e1600 initramfs with mt7915e, nand-utils, and SSH/SFTP
+- [x] [build] Build initramfs uImage-ramboot
+- [x] [build] Verify mkimage -l (0x48008000 load/entry) and soft-float ELF ABI
