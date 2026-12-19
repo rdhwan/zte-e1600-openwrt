@@ -9,6 +9,6 @@ Apply omg-oracle Phase 2 polish fixes, add openwrt v25.12.6 as a separate shallo
 3. Prototype bridging target/linux/generic/*-6.18, target/linux/sanechips, and mt76 L2C patch onto v25.12.6; verify make target/linux/prepare and check mac80211/mt76/kmod compatibility.
 
 ## Todos
-- [ ] [build] Apply omg-oracle Phase 2 polish (FS35ND01G ECC threshold, 11-mt76-caldata, verify-ramboot, docs)
-- [ ] [build] Add openwrt/openwrt v25.12.6 shallow submodule at upstream/openwrt-25.12
-- [ ] [build] Audit and dry-run Linux 6.18.55 + sanechips + mt76/mac80211 + kmod bridge on v25.12.6
+- [x] [build] Apply omg-oracle Phase 2 polish (FS35ND01G ECC threshold, 11-mt76-caldata, verify-ramboot, docs)
+- [x] [build] Add openwrt/openwrt v25.12.6 shallow submodule at upstream/openwrt-25.12
+- [x] [build] Audit and dry-run Linux 6.18.55 + sanechips + mt76/mac80211 + kmod bridge on v25.12.6
