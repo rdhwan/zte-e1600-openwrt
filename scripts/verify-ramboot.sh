@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verify a ZTE ZXHN E1600 Phase 2 initramfs uImage-ramboot image.
-# Usage: scripts/verify-ramboot.sh <path-to-uImage> [optional-rootfs-dir]
+# Verify a ZTE ZXHN E1600 initramfs uImage-ramboot image.
+# Usage: [OPENWRT_DIR=upstream/openwrt-25.12] scripts/verify-ramboot.sh <path-to-uImage> [optional-rootfs-dir]
 
 if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "Usage: $0 <path-to-uImage> [rootfs-dir]" >&2
+    echo "Usage: [OPENWRT_DIR=<dir>] $0 <path-to-uImage> [rootfs-dir]" >&2
     exit 1
 fi
 
@@ -13,7 +13,10 @@ UIMAGE="$1"
 ROOTFS_DIR="${2:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-OPENWRT_DIR="${REPO_ROOT}/upstream/openwrt"
+OPENWRT_DIR="${OPENWRT_DIR:-${REPO_ROOT}/upstream/openwrt}"
+if [[ "${OPENWRT_DIR}" != /* ]]; then
+    OPENWRT_DIR="${REPO_ROOT}/${OPENWRT_DIR}"
+fi
 BIN_DIR="${OPENWRT_DIR}/bin/targets/sanechips/generic"
 
 FAIL=0

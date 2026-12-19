@@ -1,0 +1,18 @@
+#!/bin/sh
+# Disable upstream sanechips target feed (not hosted on downloads.openwrt.org)
+# while keeping official v25.12.6 arm_cortex-a9 userland apk feeds enabled.
+
+DISTFEEDS="/etc/apk/repositories.d/distfeeds.list"
+
+[ -f "$DISTFEEDS" ] || exit 0
+
+sed -i 's|^\(https\?://[^[:space:]]*/targets/sanechips/[^[:space:]]*\)$|# \1|' "$DISTFEEDS"
+
+if ! grep -q 'self-hosted target kmods' "$DISTFEEDS"; then
+	cat >> "$DISTFEEDS" <<'EOF'
+# Optional local/self-hosted target kmods repository (uncomment and adjust URL):
+# http://192.168.1.100:8080/packages.adb
+EOF
+fi
+
+exit 0

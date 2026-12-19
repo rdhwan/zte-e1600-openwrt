@@ -1,0 +1,23 @@
+From: ZTE E1600 OpenWrt Build <noreply@openwrt.org>
+Subject: [PATCH] backports: linux/net.h: skip SOCKWQ_ASYNC fallback on Linux >= 6.18
+
+In Linux 6.18, SOCKWQ_ASYNC_NOSPACE and SOCKWQ_ASYNC_WAITDATA are enum
+socket_flags values rather than preprocessor macros, so #ifndef evaluates
+true and redefines them to the removed SOCK_ASYNC_* identifiers.
+
+--- a/backport-include/linux/net.h
++++ b/backport-include/linux/net.h
+@@ -4,11 +4,13 @@
+ #include <linux/static_key.h>
+ 
+ 
++#if LINUX_VERSION_IS_LESS(6,18,0)
+ #ifndef SOCKWQ_ASYNC_NOSPACE
+ #define SOCKWQ_ASYNC_NOSPACE   SOCK_ASYNC_NOSPACE
+ #endif
+ #ifndef SOCKWQ_ASYNC_WAITDATA
+ #define SOCKWQ_ASYNC_WAITDATA   SOCK_ASYNC_WAITDATA
+ #endif
++#endif
+ 
+ #endif /* __BACKPORT_LINUX_NET_H */
