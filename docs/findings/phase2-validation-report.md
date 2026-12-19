@@ -45,9 +45,18 @@ All 8 contiguous MTD partitions (`134,217,728` B = exact 128 MiB) plus raw OOB b
 
 ---
 
-## 3. Ready for Phase 3
+## 3. Automatic Wi-Fi Boot Validation (`f9c43595...`)
+
+Rebuilt `openwrt-sanechips-generic-zte_zxhn-e1600-initramfs.uImage` (`7,278,026` B, SHA-256 `f9c4359528adbe80fc9565e1bec3c6b1e8fe3aedc8f9942d136936c1bbea3763`) with the `11-mt76-caldata` hotplug fix (`zte,zxhn-e1600`) was live-booted and confirmed **automatic** dual-band Wi-Fi bring-up without manual extraction:
+
+| Radio | Derived MAC (`05-fix-wifi-mac`) | Capabilities |
+|---|---|---|
+| `phy0` (2.4 GHz) | `aa:02:db:a3:a3:86` | `HE20` (802.11ax) |
+| `phy1` (5 GHz) | `aa:02:db:a3:a3:87` | `HE80` (802.11ax) |
+
+## 4. Ready for Phase 3
 
 All Phase 2 safety and hardware bring-up goals are complete. Next steps for Phase 3:
-1. Rebuild `initramfs` (optional quick re-test) with the newly added `11-mt76-caldata` hook so `phy0` (2.4 GHz) + `phy1` (5 GHz) come up automatically at boot with derived MACs (`05-fix-wifi-mac`).
+1. Migrate/audit `sanechips` + Linux `6.18.55` against OpenWrt `v25.12.6` and apply the `FS35ND01G` `strength/2` ECC fix before writable UBI.
 2. Integrate `zte-e2631-openwrt` performance & offload stack (FFE/IDM/PPE hardware NAT offload `034`/`035`, `acp@a20000` coherent DMA, `lan2`/`lan3` GbE PHY swing check).
 3. Design Phase 4 persistent dual-slot layout targeting `slot1` (`0x02300000`) while keeping stock `Bootloader` (`mtd0`), `tag` (`mtd1`), `wifi` (`mtd2`), and stock `slot0` untouched.
