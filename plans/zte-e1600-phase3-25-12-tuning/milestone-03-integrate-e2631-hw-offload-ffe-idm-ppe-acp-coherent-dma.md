@@ -9,6 +9,6 @@ Integrate Zlion-Y/zte-e2631-openwrt FFE/IDM/PPE hardware flow offload and ACP co
 3. Rebuild v25.12.6 initramfs uImage-ramboot and pass scripts/verify-ramboot.sh.
 
 ## Todos
-- [ ] [explore] Audit acp@a20000 init, FFE (034), IDM (035), and GEPHY 1 Gbps negotiation
-- [ ] [build] Enable FFE/IDM/PPE offload and ACP coherent DMA in E1600 DTS and overlay
-- [ ] [build] Rebuild and verify offload-enabled read-only v25.12.6 initramfs uImage-ramboot
+- [x] [explore] Audit acp@a20000 init, FFE (034), IDM (035), and GEPHY 1 Gbps negotiation
+- [x] [build] Enable FFE/IDM/PPE offload and ACP coherent DMA in E1600 DTS and overlay
+- [x] [build] Rebuild and verify offload-enabled read-only v25.12.6 initramfs uImage-ramboot
