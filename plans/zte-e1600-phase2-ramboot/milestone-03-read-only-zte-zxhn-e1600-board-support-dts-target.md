@@ -9,6 +9,6 @@ Author zx279128s-zte-zxhn-e1600.dts and board target/base-files entries with ALL
 3. Compile DTB and audit decompiled output for read-only partitions, disabled USB, and L2C serialization.
 
 ## Todos
-- [ ] [build] Author zx279128s-zte-zxhn-e1600.dts with 100% read-only MTD partitions
-- [ ] [build] Register zte_zxhn-e1600 in image/Makefile and base-files
-- [ ] [build] Compile and audit DTB safety invariants (read-only flash, USB disabled, L2C lock)
+- [x] [build] Author zx279128s-zte-zxhn-e1600.dts with 100% read-only MTD partitions
+- [x] [build] Register zte_zxhn-e1600 in image/Makefile and base-files
+- [x] [build] Compile and audit DTB safety invariants (read-only flash, USB disabled, L2C lock)
