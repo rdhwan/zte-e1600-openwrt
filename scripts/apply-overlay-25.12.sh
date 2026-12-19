@@ -5,6 +5,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OPENWRT_SRC="${REPO_ROOT}/upstream/openwrt"
 OPENWRT_DIR="${REPO_ROOT}/upstream/openwrt-25.12"
 E2631_PATCH_DIR="${REPO_ROOT}/upstream/zte-e2631-openwrt/overlay/target/linux/sanechips/patches-6.18"
+E2631_FILES_DIR="${REPO_ROOT}/upstream/zte-e2631-openwrt/overlay/target/linux/sanechips/files"
 OVERLAY_DIR="${REPO_ROOT}/overlay"
 OVERLAY_2512_DIR="${REPO_ROOT}/overlay-25.12"
 
@@ -12,9 +13,21 @@ TARGET_REL="target/linux/sanechips"
 TARGET_DIR="${OPENWRT_DIR}/${TARGET_REL}"
 TARGET_PATCH_DIR="${TARGET_DIR}/patches-6.18"
 
-PHASE2_E2631_PATCHES=(
+E2631_PATCHES=(
 	"031-pci-gate-link-retrain-speed-lift-by-vendor-device.patch"
+	"034-zte-add-the-ZX279128S-FFE-control-plane.patch"
+	"035-net-ethernet-zte-build-the-ZX279128S-IDM-offload.patch"
 	"036-mtd-spinand-fix-support-for-FORESEE.patch"
+)
+
+E2631_FILES=(
+	"arch/arm/mach-zte/zx279128s.c"
+	"drivers/net/ethernet/zte/zx-ffe-ops.h"
+	"drivers/net/ethernet/zte/zx279128s-eth.h"
+	"drivers/net/ethernet/zte/zx279128s-ffe.c"
+	"drivers/net/ethernet/zte/zx279128s-idm.c"
+	"drivers/net/ethernet/zte/zx279128s-main.c"
+	"drivers/net/ethernet/zte/zx279128s-ppe.c"
 )
 
 GENERIC_618_ITEMS=(
@@ -44,6 +57,9 @@ BRIDGED_DIRS=(
 # Optional overrides (e.g. if a v25.12.6 package fails on Linux 6.18.55)
 EXTRA_PATHS=(
 	"package/kernel/mt76/patches/001-wifi-mt76-serialize-register-reads-with-outer-cache.patch"
+	"package/kernel/mt76/patches/002-mt7915-use-caldata-file-before-efuse.patch"
+	"package/kernel/mt76/patches/003-mt7915-rate-limit-station-WTBL-polling-on-tx-free.patch"
+	"package/kernel/mt76/patches/004-mt76-mmio-skip-outer-sync-on-coherent-register-writes.patch"
 	"package/kernel/mac80211/patches/build/999-backport-net-h-6.18-enum.patch"
 )
 
@@ -75,9 +91,11 @@ Default (no arguments):
      without touching dl/, build_dir/, staging_dir/, tmp/, .config, or feeds/.
   2. Bridges Linux 6.18 generic files, target/linux/sanechips/, and
      crypto/netsupport/other kernel module makefiles from upstream/openwrt/.
-  3. Copies audited E2631 patches (031, 036) from upstream/zte-e2631-openwrt.
-  4. Applies overlay/ and overlay-25.12/ onto upstream/openwrt-25.12/.
-  5. Hooks -include Makefile.e1600 into target/linux/sanechips/image/Makefile.
+  3. Copies audited E2631 patches (031, 034, 035, 036) and SoC-generic
+     ACP/PPE/IDM/FFE kernel files from upstream/zte-e2631-openwrt.
+  4. Sets '# CONFIG_ZX_FFE is not set' in target config-6.18.
+  5. Applies overlay/ and overlay-25.12/ onto upstream/openwrt-25.12/.
+  6. Hooks -include Makefile.e1600 into target/linux/sanechips/image/Makefile.
 
 Options:
   --reset    Remove bridged/overlay paths and restore touched tracked files.
@@ -154,7 +172,7 @@ done
 
 # Copy audited E2631 patches
 mkdir -p "${TARGET_PATCH_DIR}"
-for patch in "${PHASE2_E2631_PATCHES[@]}"; do
+for patch in "${E2631_PATCHES[@]}"; do
 	src="${E2631_PATCH_DIR}/${patch}"
 	if [[ ! -f "${src}" ]]; then
 		echo "Error: required patch not found: ${src}" >&2
@@ -163,6 +181,27 @@ for patch in "${PHASE2_E2631_PATCHES[@]}"; do
 	cp -a "${src}" "${TARGET_PATCH_DIR}/${patch}"
 	echo "Copied E2631 patch: ${patch}"
 done
+
+# Copy verified SoC-generic E2631 ACP/PPE/IDM/FFE kernel files
+for rel in "${E2631_FILES[@]}"; do
+	src="${E2631_FILES_DIR}/${rel}"
+	dst="${TARGET_DIR}/files/${rel}"
+	if [[ ! -f "${src}" ]]; then
+		echo "Error: required E2631 file not found: ${src}" >&2
+		exit 1
+	fi
+	mkdir -p "$(dirname "${dst}")"
+	cp -a "${src}" "${dst}"
+	echo "Copied E2631 file: ${rel}"
+done
+
+# Ensure CONFIG_ZX_FFE is explicitly disabled so oldconfig never prompts
+CONFIG_618="${TARGET_DIR}/config-6.18"
+if [[ -f "${CONFIG_618}" ]]; then
+	sed -i '/^CONFIG_ZX_FFE=/d;/^# CONFIG_ZX_FFE is not set$/d' "${CONFIG_618}"
+	printf '\n# CONFIG_ZX_FFE is not set\n' >> "${CONFIG_618}"
+	echo "Ensured '# CONFIG_ZX_FFE is not set' in ${TARGET_REL}/config-6.18."
+fi
 
 # Apply base overlay/
 if [[ -d "${OVERLAY_DIR}" ]]; then

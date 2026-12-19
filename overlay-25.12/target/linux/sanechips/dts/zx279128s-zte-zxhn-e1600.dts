@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause
+/*
+ * ZTE ZXHN E1600 (Phase 3 Milestone 3 read-only RAM-boot with ACP & IDM/PPE offload):
+ * Sanechips ZX279128S SoC, 256 MiB DDR, 128 MiB Foresee FS35ND01G SPI-NAND,
+ * 3x LAN + 1x WAN on the four integrated GbE PHYs, dual-PCIe MT7915D Wi-Fi 6
+ * (factory caldata in mtd2/wifi JFFS2; no USB populated on X3).
+ *
+ * SAFETY: Every SPI-NAND partition is marked read-only so Phase 3 ramboot
+ * cannot modify flash.
+ *
+ * ROLLBACK SAFETY: This DTS lives in overlay-25.12/ (not overlay/) so
+ * dma-coherent is enabled ONLY when zx279128s_acp_init() is built in.
+ */
+
+/dts-v1/;
+
+#include "zte/zx279128s.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "ZTE ZXHN E1600";
+	compatible = "zte,zxhn-e1600", "zte,zx279128s";
+
+	aliases {
+		ethernet0 = &gmac;
+		serial0 = &serial0;
+		led-boot = &led_status_green;
+		led-failsafe = &led_status_red;
+		led-running = &led_status_green;
+		led-upgrade = &led_status_red;
+	};
+
+	chosen {
+		bootargs = "console=ttyAMA0,115200n8";
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x40000000 0x10000000>;
+	};
+
+	/* Dual-color active-low status LED (VD2) */
+	leds {
+		compatible = "gpio-leds";
+
+		led_status_green: led-status-green {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&gpio0 8 GPIO_ACTIVE_LOW>;
+		};
+
+		led_status_red: led-status-red {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&gpio3 2 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	/* Polled: the ZX279128S GPIO driver does not support interrupts */
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <50>;
+
+		key-reset {
+			label = "reset";
+			gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RESTART>;
+		};
+
+		key-wps {
+			label = "wps";
+			gpios = <&gpio1 2 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_WPS_BUTTON>;
+		};
+	};
+
+	/*
+	 * clk-zx279128s.c claims topcrm@94000000 via CLK_OF_DECLARE and marks
+	 * it OF_POPULATED, preventing of_platform_bus_create() from descending
+	 * into its syscon-reboot and pcie-phy children. Mirror the E2631
+	 * workaround with a second syscon/simple-mfd handle.
+	 */
+	soc {
+		/*
+		 * Coherent DMA window (Cortex-A9 ACP) for PCIe and NPP IDM.
+		 * arch/arm/mach-zte/zx279128s.c programs it in postcore_initcall
+		 * before any dma-coherent master probes.
+		 */
+		acp@a20000 {
+			compatible = "zte,zx279128s-acp";
+			reg = <0x00a20000 0x100>;
+		};
+
+		crm1: syscon@94000000 {
+			compatible = "syscon", "simple-mfd";
+			reg = <0x94000000 0x1000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			reboot {
+				compatible = "syscon-reboot";
+				offset = <0x44>;
+				mask = <0x1>;
+				value = <0x1>;
+			};
+
+			crm1_pcie0_phy: phy@0 {
+				compatible = "zte,zx279128s-pcie-phy";
+				reg = <0>;
+				#phy-cells = <0>;
+			};
+
+			crm1_pcie1_phy: phy@1 {
+				compatible = "zte,zx279128s-pcie-phy";
+				reg = <1>;
+				#phy-cells = <0>;
+			};
+		};
+	};
+};
+
+&gmac {
+	status = "okay";
+
+	/*
+	 * NPP IDM port (bridge port 6): delivers hardware-NATed Wi-Fi station
+	 * flows through the ACP window, so IDM itself is dma-coherent while
+	 * &gmac remains non-coherent.
+	 */
+	idm {
+		interrupts = <GIC_SPI 38 IRQ_TYPE_LEVEL_HIGH>;
+		dma-coherent;
+	};
+};
+
+&gmac_port0 {
+	label = "lan3";
+	phy-handle = <&phy10>;
+	phy-mode = "internal";
+	nvmem-cells = <&macaddr_tag_1e 0>;
+	nvmem-cell-names = "mac-address";
+	status = "okay";
+};
+
+&gmac_port1 {
+	label = "lan2";
+	phy-handle = <&phy11>;
+	phy-mode = "internal";
+	nvmem-cells = <&macaddr_tag_1e 0>;
+	nvmem-cell-names = "mac-address";
+	status = "okay";
+};
+
+&gmac_port2 {
+	label = "lan1";
+	phy-handle = <&phy12>;
+	phy-mode = "internal";
+	nvmem-cells = <&macaddr_tag_1e 0>;
+	nvmem-cell-names = "mac-address";
+	status = "okay";
+};
+
+&gmac_port3 {
+	label = "wan";
+	phy-handle = <&phy13>;
+	phy-mode = "internal";
+	nvmem-cells = <&macaddr_tag_1e 1>;
+	nvmem-cell-names = "mac-address";
+	status = "okay";
+};
+
+/* Only four internal GEPHYs are wired on the E1600. */
+&gmac_port4 {
+	status = "disabled";
+};
+
+&mdio {
+	status = "okay";
+
+	phy10: ethernet-phy@a {
+		reg = <10>;
+	};
+
+	phy11: ethernet-phy@b {
+		reg = <11>;
+	};
+
+	phy12: ethernet-phy@c {
+		reg = <12>;
+	};
+
+	phy13: ethernet-phy@d {
+		reg = <13>;
+	};
+};
+
+/*
+ * Dual-PCIe MT7915D: primary interface on pcie0, HIF2 on pcie1.
+ * Shared reset/enable GPIOs are driven once from pcie0.
+ * Both PCIe masters snoop the CPU caches through acp@a20000.
+ * Calibration is extracted from JFFS2 /caldata on the wifi partition (mtd2)
+ * via 11-mt76-caldata; MACs are derived from tag+0x1e via 05-fix-wifi-mac.
+ */
+&pcie0 {
+	reset-gpios = <&gpio3 5 GPIO_ACTIVE_LOW>;
+	enable-gpios = <&gpio3 7 GPIO_ACTIVE_HIGH>;
+	phys = <&crm1_pcie0_phy>;
+	phy-names = "pcie";
+	dma-coherent;
+	status = "okay";
+};
+
+&pcie1 {
+	phys = <&crm1_pcie1_phy>;
+	phy-names = "pcie";
+	dma-coherent;
+	status = "okay";
+};
+
+&serial0 {
+	status = "okay";
+};
+
+/* USB connector X3 is unpopulated; leave disabled. */
+&usb {
+	status = "disabled";
+};
+
+/* Serialize PL310 cache maintenance with protected PCIe MMIO reads. */
+&l2cc {
+	zte,l2c-io-read-lock;
+};
+
+&spifc {
+	status = "okay";
+
+	flash@0 {
+		compatible = "spi-nand";
+		reg = <0>;
+		spi-max-frequency = <50000000>;
+		spi-rx-bus-width = <2>;
+		spi-tx-bus-width = <1>;
+
+		/*
+		 * Foresee FS35ND01G (0xcd 0xea): 128 MiB, 2 KiB pages,
+		 * 128 KiB erase blocks. All partitions are strictly read-only
+		 * during Phase 3 ramboot bring-up.
+		 */
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "Bootloader";
+				reg = <0x00000000 0x00100000>;
+				read-only;
+			};
+
+			partition@100000 {
+				label = "tag";
+				reg = <0x00100000 0x00100000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					macaddr_tag_1e: macaddr@1e {
+						compatible = "mac-base";
+						reg = <0x1e 0x6>;
+						#nvmem-cell-cells = <1>;
+					};
+				};
+			};
+
+			partition@200000 {
+				label = "wifi";
+				reg = <0x00200000 0x00100000>;
+				read-only;
+			};
+
+			partition@300000 {
+				label = "usercfg";
+				reg = <0x00300000 0x00200000>;
+				read-only;
+			};
+
+			partition@500000 {
+				label = "defcfg";
+				reg = <0x00500000 0x00200000>;
+				read-only;
+			};
+
+			partition@700000 {
+				label = "slot0";
+				reg = <0x00700000 0x01c00000>;
+				read-only;
+			};
+
+			partition@2300000 {
+				label = "slot1";
+				reg = <0x02300000 0x01c00000>;
+				read-only;
+			};
+
+			partition@3f00000 {
+				label = "userdata";
+				reg = <0x03f00000 0x04100000>;
+				read-only;
+			};
+		};
+	};
+};

@@ -107,13 +107,15 @@ if [[ -z "${DTC}" ]]; then
     fail "Could not locate dtc to decompile appended FDT from ${UIMAGE}"
 else
     echo "=== Direct appended FDT check (${UIMAGE}) ==="
-    python3 - "${DTC}" "${UIMAGE}" <<'PY' || FAIL=1
+    python3 - "${DTC}" "${UIMAGE}" "${OPENWRT_DIR}" <<'PY' || FAIL=1
+import glob
+import os
 import re
 import struct
 import subprocess
 import sys
 
-dtc, uimage_path = sys.argv[1], sys.argv[2]
+dtc, uimage_path, openwrt_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 
 with open(uimage_path, "rb") as f:
     data = f.read()
@@ -282,6 +284,45 @@ if not prop_has(l2c_nodes[0], r'^zte,l2c-io-read-lock$'):
     print("[FAIL] cache-controller@c00000 is missing zte,l2c-io-read-lock; in appended FDT", file=sys.stderr)
     sys.exit(1)
 print("[PASS] cache-controller@c00000 has zte,l2c-io-read-lock")
+
+# 4. ACP safety invariant: dma-coherent requires acp@a20000 and zx279128s_acp_init in vmlinux
+coherent_nodes = find_nodes(tree, lambda n: prop_has(n, r'^dma-coherent$'))
+if coherent_nodes:
+    coherent_names = ", ".join(n["_name"] for n in coherent_nodes)
+    acp_nodes = find_nodes(tree, lambda n: n["_name"] == "acp@a20000")
+    if len(acp_nodes) != 1 or not prop_has(acp_nodes[0], r'^compatible\s*=\s*"zte,zx279128s-acp"$'):
+        print(
+            f"[FAIL] Appended FDT has dma-coherent ({coherent_names}) without acp@a20000 (compatible = \"zte,zx279128s-acp\")",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    vmlinux_matches = sorted(
+        glob.glob(os.path.join(openwrt_dir, "build_dir", "target-*", "linux-sanechips_generic", "linux-6.18.*", "vmlinux"))
+    )
+    if not vmlinux_matches:
+        print(
+            f"[FAIL] Appended FDT has dma-coherent ({coherent_names}) but no linux-6.18.*/vmlinux found under {openwrt_dir}/build_dir to verify zx279128s_acp_init",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    vmlinux = vmlinux_matches[0]
+    has_acp_sym = False
+    nm_proc = subprocess.run(["nm", vmlinux], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
+    if nm_proc.returncode == 0:
+        has_acp_sym = bool(re.search(rb'\bzx279128s_acp_init\b', nm_proc.stdout))
+    if not has_acp_sym:
+        str_proc = subprocess.run(["strings", vmlinux], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
+        if str_proc.returncode == 0:
+            has_acp_sym = b"ACP window on" in str_proc.stdout
+    if not has_acp_sym:
+        print(
+            f"[FAIL] Appended FDT has dma-coherent ({coherent_names}) but {vmlinux} lacks zx279128s_acp_init / 'ACP window on'",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    print(f"[PASS] ACP safety invariant: dma-coherent ({coherent_names}) paired with acp@a20000 and zx279128s_acp_init in {vmlinux}")
+else:
+    print("[PASS] No dma-coherent nodes in appended FDT (non-coherent mode)")
 PY
 fi
 
