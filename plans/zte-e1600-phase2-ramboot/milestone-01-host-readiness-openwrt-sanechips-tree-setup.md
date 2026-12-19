@@ -9,6 +9,6 @@ Install missing Arch Linux build prerequisites, clone Zlion-Y/openwrt-sanechips-
 3. Audit E2631 overlay patches (029-040), DTS, image/Makefile, and base-files for E1600 integration.
 
 ## Todos
-- [ ] [build] Verify Arch Linux build dependencies and pass OpenWrt make prereq
-- [ ] [build] Clone openwrt-sanechips-mirror (pr-zte-zxhn-h3600) and zte-e2631-openwrt
-- [ ] [build] Audit E2631 overlay patches, DTS, and base-files for E1600 integration
+- [x] [build] Verify Arch Linux build dependencies and pass OpenWrt make prereq
+- [x] [build] Clone openwrt-sanechips-mirror (pr-zte-zxhn-h3600) and zte-e2631-openwrt
+- [x] [build] Audit E2631 overlay patches, DTS, and base-files for E1600 integration
