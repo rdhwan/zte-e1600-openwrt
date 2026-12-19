@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# ZTE ZXHN E1600 Phase 2 (read-only RAM-boot only; no persistent flash images).
+
+define Device/zte_zxhn-e1600
+  DEVICE_VENDOR := ZTE
+  DEVICE_MODEL := ZXHN E1600
+  DEVICE_DTS := zx279128s-zte-zxhn-e1600
+  DEVICE_DTS_DIR := $(TOPDIR)/target/linux/sanechips/dts
+  DEVICE_PACKAGES := kmod-mt7915e kmod-mt7915-firmware nand-utils openssh-sftp-server
+  KERNEL_INITRAMFS := kernel-bin | append-dtb | uImage-ramboot
+  KERNEL_INITRAMFS_SUFFIX := .uImage
+  IMAGES :=
+endef
+TARGET_DEVICES += zte_zxhn-e1600

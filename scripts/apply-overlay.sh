@@ -82,3 +82,11 @@ if [[ -d "${OVERLAY_DIR}" ]]; then
 else
 	echo "Note: ${OVERLAY_DIR} does not exist yet; skipping overlay/ copy."
 fi
+
+IMAGE_MK="${TARGET_DIR}/image/Makefile"
+if [[ -f "${TARGET_DIR}/image/Makefile.e1600" && -f "${IMAGE_MK}" ]]; then
+	if ! grep -q 'Makefile\.e1600' "${IMAGE_MK}"; then
+		sed -i 's|^$(eval $(call BuildImage))$|-include Makefile.e1600\n\n$(eval $(call BuildImage))|' "${IMAGE_MK}"
+		echo "Hooked -include Makefile.e1600 into ${TARGET_REL}/image/Makefile."
+	fi
+fi
