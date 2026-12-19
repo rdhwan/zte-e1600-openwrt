@@ -9,6 +9,6 @@ Build a verified read-only v25.12.6 + Linux 6.18.55 initramfs uImage-ramboot wit
 3. Compile v25.12.6 initramfs uImage-ramboot + target apk kmod repo and verify with scripts/verify-ramboot.sh.
 
 ## Todos
-- [ ] [build] Configure /etc/apk/repositories.d/ and v25.12.6 overlay sync script
-- [ ] [build] Author configs/e1600-phase3-25.12-initramfs.diffconfig with LuCI and all 34 curated kmods
-- [ ] [build] Build v25.12.6 + 6.18.55 initramfs uImage-ramboot + kmod packages and pass verify-ramboot.sh
+- [x] [build] Configure /etc/apk/repositories.d/ and v25.12.6 overlay sync script
+- [x] [build] Author configs/e1600-phase3-25.12-initramfs.diffconfig with LuCI and all 34 curated kmods
+- [x] [build] Build v25.12.6 + 6.18.55 initramfs uImage-ramboot + kmod packages and pass verify-ramboot.sh
