@@ -9,6 +9,6 @@ Transfer uImage-ramboot to Windows TFTP host (192.168.1.100), RAM-boot via U-Boo
 3. Validate SPI-NAND, physical Ethernet jack order (lan1..lan3/wan), dual-PCIe MT7915DAN Wi-Fi + eFuse, LEDs, and Reset/WPS buttons.
 
 ## Todos
-- [ ] [build] Transfer uImage-ramboot to Windows TFTP host and RAM-boot via U-Boot
-- [ ] [build] Capture and verify off-device nanddump backups of all original flash partitions
-- [ ] [build] Validate SPI-NAND, Ethernet jack mapping, dual-PCIe Wi-Fi, LEDs, and buttons
+- [x] [build] Transfer uImage-ramboot to Windows TFTP host and RAM-boot via U-Boot
+- [x] [build] Capture and verify off-device nanddump backups of all original flash partitions
+- [x] [build] Validate SPI-NAND, Ethernet jack mapping, dual-PCIe Wi-Fi, LEDs, and buttons
