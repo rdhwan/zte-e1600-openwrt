@@ -3,7 +3,7 @@
  * ZTE ZXHN E1600 (Phase 2 read-only RAM-boot bring-up):
  * Sanechips ZX279128S SoC, 256 MiB DDR, 128 MiB Foresee FS35ND01G SPI-NAND,
  * 3x LAN + 1x WAN on the four integrated GbE PHYs, dual-PCIe MT7915D Wi-Fi 6
- * (eFuse calibration; no USB populated on X3).
+ * (factory caldata in mtd2/wifi JFFS2; no USB populated on X3).
  *
  * SAFETY: Every SPI-NAND partition is marked read-only so Phase 2 ramboot
  * cannot modify flash.
@@ -177,7 +177,8 @@
 /*
  * Dual-PCIe MT7915D: primary interface on pcie0, HIF2 on pcie1.
  * Shared reset/enable GPIOs are driven once from pcie0.
- * Calibration uses on-chip eFuse (live mtd3/wifi is erased 0xFF).
+ * Calibration is extracted from JFFS2 /caldata on the wifi partition (mtd2)
+ * via 11-mt76-caldata; MACs are derived from tag+0x1e via 05-fix-wifi-mac.
  */
 &pcie0 {
 	reset-gpios = <&gpio3 5 GPIO_ACTIVE_LOW>;
