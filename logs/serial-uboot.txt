@@ -1,0 +1,460 @@
+
+Boot SPI NAND
+start read bootheader
+start read secondboot
+non secure boot 
+Jump
+
+enter bootloader...
+crpm init enter
+crpm init done
+5ddr init done 
+serial init start 
+serial init done 
+SPI NAND
+non secure uboot 
+backup header!!
+Jump
+
+
+U-Boot 2013.04 (Dec 31 2020 - 16:34:07)
+
+CPU  : ZX279128S@A9,1000MHZ
+Board: ZTE zx279128sevb
+I2C:   ready
+5DRAM:  256 MiB
+5,10000000,50000000
+product_vid = 10
+vid=10-z610
+input gpio:5
+input gpio:15
+input gpio:62
+input gpio:61
+input gpio:43
+input gpio:47
+input gpio:46
+input gpio:45
+output gpio:50,value:0
+output gpio:8,value:1
+input gpio:18
+input gpio:20
+output gpio:55,value:0
+bootsel=3
+NAND:  manuid=cd,ea
+before:feature:ff
+after:feature:ff
+
+Manu ID: 0xcd, Chip ID: 0xea (FSNAND SPI NAND FS35ND01G-S1Y2QWFI100 128MiB 3,3V)
+128 MiB
+<nand_read_skip_bad_,386>!mtdpart=0x1,offset=0x0,mtdpartoffset=0xc0000,mtdPartsize=0x40000,length=0x20000
+ECC_ctrl_for_scanbad,384,feature:ff
+ECC_ctrl_for_scanbad,384,feature:ff
+In:    serial
+Out:   serial
+Err:   serial
+clk_pll env is not setted, core clk won't change
+Net:   enter ref_clk_set.. mode = 0 .
+enter pll_cfg_fractional
+ref_clk_set success!
+gpon serdes init 
+rxpll_ready
+addr 0x9400004c before value is 38000
+addr 0x9400004c after value is 381ff
+eth0
+Z610 product_vid=10 set port0 phy swing
+Z610 product_vid=10 set port1 phy swing
+Z610 product_vid=10 set port2 phy swing
+Z610 product_vid=10 set port3 phy swing
+pdt_cspboot_init:779 Start to initialize cspboot...
+zteboot_info_default_init:1074 zboot info inited
+pdt_cspboot_info_init:758 memtop:42000000 entry:40008000
+pdt_cspboot_init:813 Cspboot initialization is done.
+*** Press 1 means entering boot mode***
+ 0 
+cspboot:1279 Entering boot mode ...
+*** Please input bootmode password: ***
+*****************passwd is too long,input passwd = 11111111111111111
+*** Please input bootmode password: ***
+*****************passwd is too long,input passwd = 11111111111111111
+*** Please input bootmode password: ***
+*******
+passwd is error,input passwd = 111
+*** Please input bootmode password: ***
+
+passwd is error,input passwd = 
+*** Please input bootmode password: ***
+***
+passwd is error,input passwd = 123
+*** Please input bootmode password: ***
+
+passwd is error,input passwd = 
+*** Please input bootmode password: ***
+
+passwd is error,input passwd = 
+*** Please input bootmode password: ***
+***********
+
+Hit 1 to upgrade software version
+Hit any key to stop autoboot:  3  2  1  0 
+Unknown command 'autorun' - try 'help'
+=> help
+?       - alias for 'help'
+base    - print or set address offset
+bdinfo  - print Board Info structure
+boot    - boot default, i.e., run 'bootcmd'
+bootd   - boot default, i.e., run 'bootcmd'
+bootk   - boot kernel
+bootm   - boot application image from memory
+bootz   - boot Linux zImage image from memory
+cmp     - memory compare
+coninfo - print console devices and information
+cp      - memory copy
+cspboot - cspboot init
+cspnand - cspnand    - cspboot NAND sub-system
+
+cspnor  - cspnor    - cspboot nor sub-system test for wangfei
+
+cspstart- start kernel.
+dhcp    - boot image via network using DHCP/TFTP protocol
+downver - upgrade software downloaded from TFTP server
+echo    - echo args to console
+fdt     - flattened device tree utility commands
+go      - start application at address 'addr'
+gpiotest- gpiotest dir [num] [in/out]
+gpiotest value [num] [1/0]
+gpiotest gvalue [num]
+help    - print command description/usage
+i2c     - I2C sub-system
+imxtract- extract a part of a multi-image
+itest   - return true/false on integer compare
+md      - memory display
+mii     - MII utility commands
+mt      - memory test
+mtddebug- mtddebug operate
+mtest   - simple RAM read/write test
+mw      - memory write (fill)
+nand    - NAND sub-system
+ping    - send ICMP ECHO_REQUEST to network host
+printenv- print environment variables
+reset   - Perform RESET of the CPU
+run     - run commands in an environment variable
+saveenv - save environment variables to persistent storage
+setenv  - set environment variables
+sleep   - delay execution for some time
+tftp    - boot image via network using TFTP protocol
+upgrade - upgrade software downloaded from TFTP server
+version - print monitor, compiler and linker version
+watchdog- watchdog reset && disable
+xmodem  - xmodem
+=> 
+Boot SPI NAND
+start read bootheader
+start read secondboot
+non secure boot 
+Jump
+
+enter bootloader...
+crpm init enter
+crpm init done
+5ddr init done 
+serial init start 
+serial init done 
+SPI NAND
+non secure uboot 
+backup header!!
+Jump
+
+
+U-Boot 2013.04 (Dec 31 2020 - 16:34:07)
+
+CPU  : ZX279128S@A9,1000MHZ
+Board: ZTE zx279128sevb
+I2C:   ready
+5DRAM:  256 MiB
+5,10000000,50000000
+product_vid = 10
+vid=10-z610
+input gpio:5
+input gpio:15
+input gpio:62
+input gpio:61
+input gpio:43
+input gpio:47
+input gpio:46
+input gpio:45
+output gpio:50,value:0
+output gpio:8,value:1
+input gpio:18
+input gpio:20
+output gpio:55,value:0
+bootsel=3
+NAND:  manuid=cd,ea
+before:feature:ff
+after:feature:ff
+
+Manu ID: 0xcd, Chip ID: 0xea (FSNAND SPI NAND FS35ND01G-S1Y2QWFI100 128MiB 3,3V)
+128 MiB
+<nand_read_skip_bad_,386>!mtdpart=0x1,offset=0x0,mtdpartoffset=0xc0000,mtdPartsize=0x40000,length=0x20000
+ECC_ctrl_for_scanbad,384,feature:ff
+ECC_ctrl_for_scanbad,384,feature:ff
+In:    serial
+Out:   serial
+Err:   serial
+clk_pll env is not setted, core clk won't change
+Net:   enter ref_clk_set.. mode = 0 .
+enter pll_cfg_fractional
+ref_clk_set success!
+gpon serdes init 
+rxpll_ready
+addr 0x9400004c before value is 38000
+addr 0x9400004c after value is 381ff
+eth0
+Z610 product_vid=10 set port0 phy swing
+Z610 product_vid=10 set port1 phy swing
+Z610 product_vid=10 set port2 phy swing
+Z610 product_vid=10 set port3 phy swing
+pdt_cspboot_init:779 Start to initialize cspboot...
+zteboot_info_default_init:1074 zboot info inited
+pdt_cspboot_info_init:758 memtop:42000000 entry:40008000
+pdt_cspboot_init:813 Cspboot initialization is done.
+*** Press 1 means entering boot mode***
+ 0 
+cspboot:1279 Entering boot mode ...
+*** Please input bootmode password: ***
+*****************passwd is too long,input passwd = 111111111111111
+*** Please input bootmode password: ***
+*******
+passwd is error,input passwd = 
+*** Please input bootmode password: ***
+***********
+
+Hit 1 to upgrade software version
+Hit any key to stop autoboot:  3  2  1  0 
+=> help
+?       - alias for 'help'
+base    - print or set address offset
+bdinfo  - print Board Info structure
+boot    - boot default, i.e., run 'bootcmd'
+bootd   - boot default, i.e., run 'bootcmd'
+bootk   - boot kernel
+bootm   - boot application image from memory
+bootz   - boot Linux zImage image from memory
+cmp     - memory compare
+coninfo - print console devices and information
+cp      - memory copy
+cspboot - cspboot init
+cspnand - cspnand    - cspboot NAND sub-system
+
+cspnor  - cspnor    - cspboot nor sub-system test for wangfei
+
+cspstart- start kernel.
+dhcp    - boot image via network using DHCP/TFTP protocol
+downver - upgrade software downloaded from TFTP server
+echo    - echo args to console
+fdt     - flattened device tree utility commands
+go      - start application at address 'addr'
+gpiotest- gpiotest dir [num] [in/out]
+gpiotest value [num] [1/0]
+gpiotest gvalue [num]
+help    - print command description/usage
+i2c     - I2C sub-system
+imxtract- extract a part of a multi-image
+itest   - return true/false on integer compare
+md      - memory display
+mii     - MII utility commands
+mt      - memory test
+mtddebug- mtddebug operate
+mtest   - simple RAM read/write test
+mw      - memory write (fill)
+nand    - NAND sub-system
+ping    - send ICMP ECHO_REQUEST to network host
+printenv- print environment variables
+reset   - Perform RESET of the CPU
+run     - run commands in an environment variable
+saveenv - save environment variables to persistent storage
+setenv  - set environment variables
+sleep   - delay execution for some time
+tftp    - boot image via network using TFTP protocol
+upgrade - upgrade software downloaded from TFTP server
+version - print monitor, compiler and linker version
+watchdog- watchdog reset && disable
+xmodem  - xmodem
+=> 
+Boot SPI NAND
+start read bootheader
+start read secondboot
+non secure boot 
+Jump
+
+enter bootloader...
+crpm init enter
+crpm init done
+5ddr init done 
+serial init start 
+serial init done 
+SPI NAND
+non secure uboot 
+backup header!!
+Jump
+
+
+U-Boot 2013.04 (Dec 31 2020 - 16:34:07)
+
+CPU  : ZX279128S@A9,1000MHZ
+Board: ZTE zx279128sevb
+I2C:   ready
+5DRAM:  256 MiB
+5,10000000,50000000
+product_vid = 10
+vid=10-z610
+input gpio:5
+input gpio:15
+input gpio:62
+input gpio:61
+input gpio:43
+input gpio:47
+input gpio:46
+input gpio:45
+output gpio:50,value:0
+output gpio:8,value:1
+input gpio:18
+input gpio:20
+output gpio:55,value:0
+bootsel=3
+NAND:  manuid=cd,ea
+before:feature:ff
+after:feature:ff
+
+Manu ID: 0xcd, Chip ID: 0xea (FSNAND SPI NAND FS35ND01G-S1Y2QWFI100 128MiB 3,3V)
+128 MiB
+<nand_read_skip_bad_,386>!mtdpart=0x1,offset=0x0,mtdpartoffset=0xc0000,mtdPartsize=0x40000,length=0x20000
+ECC_ctrl_for_scanbad,384,feature:ff
+ECC_ctrl_for_scanbad,384,feature:ff
+In:    serial
+Out:   serial
+Err:   serial
+clk_pll env is not setted, core clk won't change
+Net:   enter ref_clk_set.. mode = 0 .
+enter pll_cfg_fractional
+ref_clk_set success!
+gpon serdes init 
+rxpll_ready
+addr 0x9400004c before value is 38000
+addr 0x9400004c after value is 381ff
+eth0
+Z610 product_vid=10 set port0 phy swing
+Z610 product_vid=10 set port1 phy swing
+Z610 product_vid=10 set port2 phy swing
+Z610 product_vid=10 set port3 phy swing
+pdt_cspboot_init:779 Start to initialize cspboot...
+zteboot_info_default_init:1074 zboot info inited
+pdt_cspboot_info_init:758 memtop:42000000 entry:40008000
+pdt_cspboot_init:813 Cspboot initialization is done.
+*** Press 1 means entering boot mode***
+ 0 
+cspboot:1279 Entering boot mode ...
+*** Please input bootmode password: ***
+***************
+passwd is error,input passwd = 111111111111111
+*** Please input bootmode password: ***
+***********
+
+Hit 1 to upgrade software version
+Hit any key to stop autoboot:  3  0 
+=> version
+
+U-Boot 2013.04 (Dec 31 2020 - 16:34:07)
+arm-buildroot-linux-uclibcgnueabi-gcc (Buildroot 2015.08.1-svn1486) 4.9.3
+GNU ld (GNU Binutils) 2.24
+=> help
+?       - alias for 'help'
+base    - print or set address offset
+bdinfo  - print Board Info structure
+boot    - boot default, i.e., run 'bootcmd'
+bootd   - boot default, i.e., run 'bootcmd'
+bootk   - boot kernel
+bootm   - boot application image from memory
+bootz   - boot Linux zImage image from memory
+cmp     - memory compare
+coninfo - print console devices and information
+cp      - memory copy
+cspboot - cspboot init
+cspnand - cspnand    - cspboot NAND sub-system
+
+cspnor  - cspnor    - cspboot nor sub-system test for wangfei
+
+cspstart- start kernel.
+dhcp    - boot image via network using DHCP/TFTP protocol
+downver - upgrade software downloaded from TFTP server
+echo    - echo args to console
+fdt     - flattened device tree utility commands
+go      - start application at address 'addr'
+gpiotest- gpiotest dir [num] [in/out]
+gpiotest value [num] [1/0]
+gpiotest gvalue [num]
+help    - print command description/usage
+i2c     - I2C sub-system
+imxtract- extract a part of a multi-image
+itest   - return true/false on integer compare
+md      - memory display
+mii     - MII utility commands
+mt      - memory test
+mtddebug- mtddebug operate
+mtest   - simple RAM read/write test
+mw      - memory write (fill)
+nand    - NAND sub-system
+ping    - send ICMP ECHO_REQUEST to network host
+printenv- print environment variables
+reset   - Perform RESET of the CPU
+run     - run commands in an environment variable
+saveenv - save environment variables to persistent storage
+setenv  - set environment variables
+sleep   - delay execution for some time
+tftp    - boot image via network using TFTP protocol
+upgrade - upgrade software downloaded from TFTP server
+version - print monitor, compiler and linker version
+watchdog- watchdog reset && disable
+xmodem  - xmodem
+=> bdinfo
+arch_number = 0x00044258
+boot_params = 0x40000100
+DRAM bank   = 0x00000000
+-> start    = 0x40000000
+-> size     = 0x10000000
+eth0name    = eth0
+ethaddr     = 00:41:71:00:00:50
+current eth = eth0
+ip_addr     = 192.168.1.1
+baudrate    = 115200 bps
+TLB addr    = 0x4FFF0000
+relocaddr   = 0x4FF96000
+reloc off   = 0x08096000
+irq_sp      = 0x4F555F40
+sp start    = 0x4F555F30
+=> printenv
+baudrate=115200
+bootcmd=setenv bootargs console=$(console) root=/dev/mtdblock8 ro rootfstype=jffs2  mem=$(memsize);
+bootdelay=3
+bootfile=uboot.bin
+bootloaderfile=bootloader.bin
+console=ttyAMA0,115200n8
+ethact=eth0
+ethaddr=00:41:71:00:00:50
+fullfile=upgrade.bin
+gatewayip=192.168.1.1
+hostname=unknown
+ipaddr=192.168.1.1
+linuzfile=vmlinuz.bin
+loadaddr=0x42000000
+memsize=256M
+netmask=255.255.255.0
+netretry=5
+serverip=192.168.1.100
+stderr=serial
+stdin=serial
+stdout=serial
+versioninfo=U-Boot V1.0.0 20201231165313 0x700000 0x0 0xaf 0xa3
+
+Environment size: 580/131068 bytes
+=> 
+=> 

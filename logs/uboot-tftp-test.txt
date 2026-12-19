@@ -1,0 +1,102 @@
+
+Boot SPI NAND
+start read bootheader
+start read secondboot
+non secure boot 
+Jump
+
+enter bootloader...
+crpm init enter
+crpm init done
+5ddr init done 
+serial init start 
+serial init done 
+SPI NAND
+non secure uboot 
+backup header!!
+Jump
+
+
+U-Boot 2013.04 (Dec 31 2020 - 16:34:07)
+
+CPU  : ZX279128S@A9,1000MHZ
+Board: ZTE zx279128sevb
+I2C:   ready
+5DRAM:  256 MiB
+5,10000000,50000000
+product_vid = 10
+vid=10-z610
+input gpio:5
+input gpio:15
+input gpio:62
+input gpio:61
+input gpio:43
+input gpio:47
+input gpio:46
+input gpio:45
+output gpio:50,value:0
+output gpio:8,value:1
+input gpio:18
+input gpio:20
+output gpio:55,value:0
+bootsel=3
+NAND:  manuid=cd,ea
+before:feature:ff
+after:feature:ff
+
+Manu ID: 0xcd, Chip ID: 0xea (FSNAND SPI NAND FS35ND01G-S1Y2QWFI100 128MiB 3,3V)
+128 MiB
+<nand_read_skip_bad_,386>!mtdpart=0x1,offset=0x0,mtdpartoffset=0xc0000,mtdPartsize=0x40000,length=0x20000
+ECC_ctrl_for_scanbad,384,feature:ff
+ECC_ctrl_for_scanbad,384,feature:ff
+In:    serial
+Out:   serial
+Err:   serial
+clk_pll env is not setted, core clk won't change
+Net:   enter ref_clk_set.. mode = 0 .
+enter pll_cfg_fractional
+ref_clk_set success!
+gpon serdes init 
+rxpll_ready
+addr 0x9400004c before value is 38000
+addr 0x9400004c after value is 381ff
+eth0
+Z610 product_vid=10 set port0 phy swing
+Z610 product_vid=10 set port1 phy swing
+Z610 product_vid=10 set port2 phy swing
+Z610 product_vid=10 set port3 phy swing
+pdt_cspboot_init:779 Start to initialize cspboot...
+zteboot_info_default_init:1074 zboot info inited
+pdt_cspboot_info_init:758 memtop:42000000 entry:40008000
+pdt_cspboot_init:813 Cspboot initialization is done.
+*** Press 1 means entering boot mode***
+ 0 
+cspboot:1279 Entering boot mode ...
+*** Please input bootmode password: ***
+***************
+passwd is error,input passwd = 111111111111111
+*** Please input bootmode password: ***
+***********
+
+Hit 1 to upgrade software version
+Hit any key to stop autoboot:  3  2  0 
+=> mii info
+PHY 0x0A: OUI = 0x212E54, Model = 0x03, Rev = 0x01,  10baseT, HDX
+PHY 0x0B: OUI = 0x212E54, Model = 0x03, Rev = 0x01,  10baseT, HDX
+PHY 0x0C: OUI = 0x212E54, Model = 0x03, Rev = 0x01, 100baseT, FDX
+PHY 0x0D: OUI = 0x212E54, Model = 0x03, Rev = 0x01,  10baseT, HDX
+=> ping 192, .168.1.100
+mac 2 phy status changed: 1000M full-duplex
+-----smac_init
+Using eth0 device
+host 192.168.1.100 is alive
+=> tftp    tftp 0x42000000 test.txt
+Using eth0 device
+TFTP from server 192.168.1.100; our IP address is 192.168.1.1
+Filename 'test.txt'.
+Load address: 0x42000000
+Loading: *#
+	 25.4 KiB/s
+done
+Bytes transferred = 26 (1a hex)
+=> 

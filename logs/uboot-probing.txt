@@ -1,0 +1,176 @@
+
+Boot SPI NAND
+start read bootheader
+start read secondboot
+non secure boot 
+Jump
+
+enter bootloader...
+crpm init enter
+crpm init done
+5ddr init done 
+serial init start 
+serial init done 
+SPI NAND
+non secure uboot 
+backup header!!
+Jump
+
+
+U-Boot 2013.04 (Dec 31 2020 - 16:34:07)
+
+CPU  : ZX279128S@A9,1000MHZ
+Board: ZTE zx279128sevb
+I2C:   ready
+5DRAM:  256 MiB
+5,10000000,50000000
+product_vid = 10
+vid=10-z610
+input gpio:5
+input gpio:15
+input gpio:62
+input gpio:61
+input gpio:43
+input gpio:47
+input gpio:46
+input gpio:45
+output gpio:50,value:0
+output gpio:8,value:1
+input gpio:18
+input gpio:20
+output gpio:55,value:0
+bootsel=3
+NAND:  manuid=cd,ea
+before:feature:ff
+after:feature:ff
+
+Manu ID: 0xcd, Chip ID: 0xea (FSNAND SPI NAND FS35ND01G-S1Y2QWFI100 128MiB 3,3V)
+128 MiB
+<nand_read_skip_bad_,386>!mtdpart=0x1,offset=0x0,mtdpartoffset=0xc0000,mtdPartsize=0x40000,length=0x20000
+ECC_ctrl_for_scanbad,384,feature:ff
+ECC_ctrl_for_scanbad,384,feature:ff
+In:    serial
+Out:   serial
+Err:   serial
+clk_pll env is not setted, core clk won't change
+Net:   enter ref_clk_set.. mode = 0 .
+enter pll_cfg_fractional
+ref_clk_set success!
+gpon serdes init 
+rxpll_ready
+addr 0x9400004c before value is 38000
+addr 0x9400004c after value is 381ff
+eth0
+Z610 product_vid=10 set port0 phy swing
+Z610 product_vid=10 set port1 phy swing
+Z610 product_vid=10 set port2 phy swing
+Z610 product_vid=10 set port3 phy swing
+pdt_cspboot_init:779 Start to initialize cspboot...
+zteboot_info_default_init:1074 zboot info inited
+pdt_cspboot_info_init:758 memtop:42000000 entry:40008000
+pdt_cspboot_init:813 Cspboot initialization is done.
+*** Press 1 means entering boot mode***
+ 0 
+cspboot:1279 Entering boot mode ...
+*** Please input bootmode password: ***
+************
+passwd is error,input passwd = 111111111111
+*** Please input bootmode password: ***
+***********
+
+Hit 1 to upgrade software version
+Hit any key to stop autoboot:  3  2  0 
+=> # 1. Find exact factory MAC (a8:02:db:a3:a3:84) offset in mtd2 (tag)
+Unknown command '#' - try 'help'
+=> nand read 0x4200x100000 0x1000
+
+NAND read: device 0 offset 0x1000, size 0x7fff000
+Attempt to read outside the flash area
+ 0 bytes read: ERROR
+=> md.b 0x42000000 
+42000000: 00 00 00 00 ff ff ff ff 00 00 00 00 ff ff ff ff    ................
+42000010: 00 00 00 00 ff ff ff ff 00 00 00 00 ff ff ff ff    ................
+42000020: 00 00 00 00 ff ff ff ff 00 00 00 00 ff ff ff ff    ................
+42000030: 00 00 00 00 ff ff ff ff 00 00 00 00 ff ff ff ff    ................
+=> 
+=> 
+=> 
+=> 
+=> 
+=> nand read 0x42000000 0x100000 0x1000
+
+NAND read: device 0 offset 0x100000, size 0x1000
+ 4096 bytes read: OK
+=> md.b 0x42000000 0x120
+42000000: 33 33 33 33 7b 01 00 00 c5 8b 0f 70 02 00 00 00    3333{......p....
+42000010: 06 00 00 00 00 00 00 00 00 00 00 00 00 01 a8 02    ................
+42000020: db a3 a3 84 02 00 00 00 06 00 00 00 00 00 00 00    ................
+42000030: 00 00 00 00 01 01 a8 02 db a3 a3 85 02 00 00 00    ................
+42000040: 0f 00 00 00 00 00 00 00 00 00 00 00 00 04 43 68    ..............Ch
+42000050: 69 6e 61 4e 65 74 2d 41 33 41 33 38 34 02 00 00    inaNet-A3A384...
+42000060: 00 12 00 00 00 00 00 00 00 00 00 00 00 04 04 43    ...............C
+42000070: 68 69 6e 61 4e 65 74 2d 41 33 41 33 38 34 2d 35    hinaNet-A3A384-5
+42000080: 47 02 00 00 00 08 00 00 00 00 00 00 00 00 00 00    G...............
+42000090: 00 10 05 75 65 75 75 39 35 39 34 02 00 00 00 08    ...ueuu9594.....
+420000a0: 00 00 00 00 00 00 00 00 00 00 00 30 05 75 65 75    ...........0.ueu
+420000b0: 75 39 35 39 34 02 00 00 00 09 00 00 00 00 00 00    u9594...........
+420000c0: 00 00 00 00 00 01 07 31 36 30 30 40 43 54 43 43    .......1600@CTCC
+420000d0: 02 00 00 00 0a 00 00 00 00 00 00 00 00 00 00 00    ................
+420000e0: 00 81 5a 58 48 4e 20 45 31 36 30 30 02 00 00 00    ..ZXHN E1600....
+420000f0: 0f 00 00 00 00 00 00 00 00 00 00 00 00 02 48 4e    ..............HN
+42000100: 35 4c 4e 38 31 4d 33 41 31 39 34 35 30 02 00 00    5LN81M3A19450...
+42000110: 00 06 00 00 00 00 00 00 00 00 00 00 00 00 03 41    ...............A
+=> nand read 0x42000000 0x200000 0x1000
+
+NAND read: device 0 offset 0x200000, size 0x1000
+ 4096 bytes read: OK
+=> md.b 0x42000000 0x100
+42000000: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000010: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000020: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000030: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000040: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000050: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000060: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000070: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000080: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+42000090: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+420000a0: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+420000b0: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+420000c0: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+420000d0: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+420000e0: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+420000f0: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    ................
+=> mii info
+PHY 0x0A: OUI = 0x212E54, Model = 0x03, Rev = 0x01,  10baseT, HDX
+PHY 0x0B: OUI = 0x212E54, Model = 0x03, Rev = 0x01,  10baseT, HDX
+PHY 0x0C: OUI = 0x212E54, Model = 0x03, Rev = 0x01,  10baseT, HDX
+PHY 0x0D: OUI = 0x212E54, Model = 0x03, Rev = 0x01,  10baseT, HDX
+=> gpiotest value 8 0
+num is 8
+=> gpiotest value 8 1
+num is 8
+=> gpiotest value 50 0
+num is 50
+=> gpiotest value 50 1
+num is 50
+=> gpiotest gvalue 18
+num is 18, value is 1
+=> # holding the button
+Unknown command '#' - try 'help'
+=> gpiotest gvalue 18
+num is 18, value is 1
+=> gpiotest gvalue 18
+num is 18, value is 0
+=> # the bottom button is pressed            is the one for gbalue     value 18
+Unknown command '#' - try 'help'
+=> # the bottom button is the one for gvalue 18                                            gpiotest gvalue 18
+num is 18, value is 0
+=> <INTERRUPT>
+=> # top button hold                 gpiotest gvalue 20
+num is 20, value is 1
+=> # top button pressed
+Unknown command '#' - try 'help'
+=> gpiotest gvalue 20
+num is 20, value is 0
+=> 
