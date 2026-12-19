@@ -6,3 +6,6 @@
 	path = upstream/zte-e2631-openwrt
 	url = https://github.com/Zlion-Y/zte-e2631-openwrt.git
 	branch = main
+[submodule "upstream/openwrt-25.12"]
+	path = upstream/openwrt-25.12
+	url = https://github.com/openwrt/openwrt.git
