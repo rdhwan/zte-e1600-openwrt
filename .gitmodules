@@ -1,0 +1,8 @@
+[submodule "upstream/openwrt"]
+	path = upstream/openwrt
+	url = https://github.com/Zlion-Y/openwrt-sanechips-mirror.git
+	branch = pr-zte-zxhn-h3600
+[submodule "upstream/zte-e2631-openwrt"]
+	path = upstream/zte-e2631-openwrt
+	url = https://github.com/Zlion-Y/zte-e2631-openwrt.git
+	branch = main
