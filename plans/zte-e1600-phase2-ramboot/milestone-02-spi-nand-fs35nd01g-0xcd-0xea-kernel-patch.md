@@ -9,6 +9,6 @@ Confirm Foresee FS35ND01G-S1Y2QWFI100 (0xcd 0xea) datasheet/driver parameters an
 3. Verify patch applies cleanly via make target/linux/prepare.
 
 ## Todos
-- [ ] [explore] Verify FS35ND01G (0xcd 0xea) ReadID, OOB layout, and ECC status bits
-- [ ] [build] Author Linux 6.18 foresee.c kernel patch for FS35ND01G (0xcd 0xea)
-- [ ] [build] Verify kernel patches apply cleanly with make target/linux/prepare
+- [x] [explore] Verify FS35ND01G (0xcd 0xea) ReadID, OOB layout, and ECC status bits
+- [x] [build] Author Linux 6.18 foresee.c kernel patch for FS35ND01G (0xcd 0xea)
+- [x] [build] Verify kernel patches apply cleanly with make target/linux/prepare
