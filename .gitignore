@@ -1,0 +1,20 @@
+# Local agent state
+.omg/
+
+# Vendor firmware binaries (large, proprietary)
+materials/
+
+# Off-device flash backups (device-specific, sensitive)
+backups/
+
+# Build outputs and artifacts
+out/
+tmp/
+*.uImage
+*.bin
+*.img
+*.tar.*
+
+# Editor / OS junk
+*.swp
+.DS_Store
