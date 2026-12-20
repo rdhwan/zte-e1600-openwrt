@@ -9,5 +9,5 @@ Validate OpenWrt CLI/LuCI sysupgrade with config preservation and trial/commit r
 3. If M1 cspd audit confirmed compatibility, test direct Stock CTCC Web UI upload of factory.bin from stock slot0 with UART safety net.
 
 ## Todos
-- [ ] [build] Validate OpenWrt CLI/LuCI sysupgrade with config preservation on slot1
-- [ ] [build] Validate direct Stock CTCC Web UI factory.bin upgrade (if confirmed by M1 cspd audit)
+- [x] [build] Validate OpenWrt CLI/LuCI sysupgrade with config preservation on slot1
+- [x] [build] Validate direct Stock CTCC Web UI factory.bin upgrade (if confirmed by M1 cspd audit)

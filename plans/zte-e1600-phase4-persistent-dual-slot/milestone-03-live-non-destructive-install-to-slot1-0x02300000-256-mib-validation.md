@@ -9,6 +9,6 @@ Install OpenWrt into slot1 (serial=0x5) via RAM-boot leaving stock slot0 (serial
 3. Verify 1-command rollback to stock slot0 (e1600-fwslot switch) and return to OpenWrt slot1.
 
 ## Todos
-- [ ] [build] Flash OpenWrt into slot1 (serial=0x5) from RAM-boot leaving stock slot0 intact
-- [ ] [build] Verify cold boot, full 256 MiB RAM, persistent overlay, netune/1G, and Wi-Fi/IDM stability
-- [ ] [build] Verify instant rollback to stock slot0 and return to OpenWrt slot1
+- [x] [build] Flash OpenWrt into slot1 (serial=0x5) from RAM-boot leaving stock slot0 intact
+- [x] [build] Verify cold boot, full 256 MiB RAM, persistent overlay, netune/1G, and Wi-Fi/IDM stability
+- [x] [build] Verify instant rollback to stock slot0 and return to OpenWrt slot1
