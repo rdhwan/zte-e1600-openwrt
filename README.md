@@ -54,7 +54,9 @@ Once OpenWrt `initramfs` boots in RAM:
 1. Back up `mtd0`–`mtd7` off-device and verify SHA-256 sums before writing.
 2. Transfer `openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin` to `/tmp/` and install into `slot 1`:
    ```sh
-   e1600-fwslot install /tmp/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin
+   E1600_BACKUP_DIR=/tmp e1600-fwslot install \
+     /tmp/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin \
+     --slot 1 --replace-other-system
    reboot
    ```
 
@@ -83,7 +85,7 @@ sysupgrade /tmp/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factor
   ```
   Bumps the stock slot's 4-byte `verhdr.serial` without touching its kernel or rootfs and reboots straight into stock CTCC.
 - **Opt-In Trial Mode**:
-  Arming trial mode uses `e1600-trial` / `e1600-commit` (see [docs/findings/phase4-dual-slot-blueprint.md](docs/findings/phase4-dual-slot-blueprint.md#L117) for the automatic rollback timer workflow).
+  Create `/etc/e1600-trial-arm` (`touch /etc/e1600-trial-arm`) to arm the 600-second automatic rollback timer (`e1600-trial`); run `e1600-commit` (writes `/etc/e1600-accepted`) to disarm it and keep the current slot, or let the timer expire to automatically switch back to stock `slot 0`.
 - **UART Recovery**:
   Because `Bootloader` (`mtd0`) is read-only and never overwritten, you can always interrupt U-Boot over UART (`115200 8N1`), TFTP-boot `phase4-initramfs.uImage`, and run `e1600-fwslot info` / `e1600-fwslot switch` / `e1600-fwslot install` to recover.
 
@@ -104,8 +106,8 @@ make -C upstream/openwrt-25.12 -j"$(nproc)"
 
 # 3. Verify headers, CRCs, Load/Entry addresses, FDT invariants, soft-float ABI & packages.adb vermagic
 ./scripts/verify-phase4-images.sh \
-  upstream/openwrt-25.12/bin/targets/sanechips/generic/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin \
-  upstream/openwrt-25.12/bin/targets/sanechips/generic/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-phase4-initramfs.uImage
+  upstream/openwrt-25.12/bin/targets/sanechips/generic/openwrt-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin \
+  upstream/openwrt-25.12/bin/targets/sanechips/generic/openwrt-sanechips-generic-zte_zxhn-e1600-initramfs.uImage
 ```
 
 ---
@@ -116,7 +118,7 @@ make -C upstream/openwrt-25.12 -j"$(nproc)"
 |---|---|---|
 | `upstream/openwrt` | Shallow git submodule (`Zlion-Y/openwrt-sanechips-mirror`, branch `pr-zte-zxhn-h3600`) | Submodule |
 | `upstream/zte-e2631-openwrt` | Shallow git submodule (`Zlion-Y/zte-e2631-openwrt`, branch `main`) | Submodule |
-| `upstream/openwrt-25.12` | Pinned OpenWrt `v25.12.6` build tree (ignored/external checkout) | Ignored |
+| `upstream/openwrt-25.12` | Shallow git submodule (`openwrt/openwrt`, exact tag `v25.12.6`, `64900e756efa`) | Submodule |
 | `overlay/` | Base E1600 kernel patches, DTS, and `base-files` overlays | Yes |
 | `overlay-25.12/` | Phase 3 & 4 `v25.12.6` overlays: bad-block-safe `042` patch, `zx279128s-slotpart.c`, `e1600-fwslot`, `e1600-mkfactory.mjs`, rebased `mt76` `001`–`004`, DTS, and `Makefile.e1600` | Yes |
 | `configs/` | OpenWrt `.config` fragments (including `e1600-phase4-25.12.diffconfig`) and `verhdr` seed | Yes |

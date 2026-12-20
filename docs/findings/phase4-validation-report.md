@@ -46,7 +46,7 @@ The E1600's `FS35ND01G` SPI-NAND contains factory-marked bad blocks inside both 
   - `029` / `030`: Program-once in-data JFFS2 cleanmarkers (safe on on-die ECC SPI-NAND).
   - `033`: `zx279128s-slotpart` parser registration.
   - `039`: `zte,volatile-bad-block-range = <0x03f00000 0x02f00000>` preserving factory bad-block markers outside `userdata`.
-- **`e1600-fwslot`** ([overlay-25.12/package/firmware/e1600-fwslot/](../../overlay-25.12/package/firmware/e1600-fwslot/)): Bad-block-skipping dual-slot manager implementing `logical_to_phys()`, pre-flight good-block check before erase, bad-block-skipping `slot_verify()`, and a host unit test.
+- **`e1600-fwslot`** ([overlay-25.12/package/firmware/e1600-fwslot/](../../overlay-25.12/package/firmware/e1600-fwslot/)): Bad-block-skipping dual-slot manager implementing `logical_to_phys()`, pre-flight good-block check before erase, and bad-block-skipping `slot_verify()` (verified via a host unit test with simulated bad blocks).
 
 ### 2.2 Immutable Factory Partitions
 
