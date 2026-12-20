@@ -9,5 +9,5 @@ Document Phase 3 live benchmark/validation results, finalize the upstream submod
 3. Commit finalized Phase 3 documentation and prepare Phase 4 plan.
 
 ## Todos
-- [ ] [documents] Write Phase 3 validation and benchmark report in docs/findings/
-- [ ] [build] Analyze slot0/slot1 headers and draft Phase 4 dual-slot persistent install blueprint
+- [x] [documents] Write Phase 3 validation and benchmark report in docs/findings/
+- [x] [build] Analyze slot0/slot1 headers and draft Phase 4 dual-slot persistent install blueprint
