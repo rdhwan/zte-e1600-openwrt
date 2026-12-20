@@ -8,5 +8,5 @@ Document Phase 4 live persistent/sysupgrade/WebUI results, write end-user flashi
 2. Run final omg-oracle audit verifying all artifacts, scripts, safety invariants, and git hygiene.
 
 ## Todos
-- [ ] [documents] Write Phase 4 validation report and end-user install/sysupgrade/recovery README
-- [ ] [oracle] Run final omg-oracle verification audit for Phase 4
+- [x] [documents] Write Phase 4 validation report and end-user install/sysupgrade/recovery README
+- [x] [oracle] Run final omg-oracle verification audit for Phase 4
