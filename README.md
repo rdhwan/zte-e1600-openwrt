@@ -50,7 +50,7 @@ From **left to right** (or **bottom to top** looking at the top view PCB):
 | **OpenWrt / Kernel** | **`OpenWrt 25.12.6`** + **`Linux 6.18.55`** SMP |
 | **Memory** | Full **256 MiB RAM** on flash boot (`248,312 kB` total, `121.2 MiB` `/tmp`, `vm.min_free_kbytes=16384`) |
 | **Storage Layout** | **128 MiB SPI-NAND** (`Foresee FS35ND01G`, `0xcd 0xea`) with dual 28 MiB slots (`slot0` @ `0x00700000`, `slot1` @ `0x02300000`) and full bad-block-skipping support |
-| **Writable Space** | **`11.12 MiB` JFFS2 `rootfs_data` overlay** (`10.4 MiB` free after first boot) + **`47 MiB` untouched `userdata`** (`mtd10`, ready for UBIFS `extroot`) |
+| **Writable Space** | **`11.12 MiB` JFFS2 `rootfs_data` overlay** (`10.4 MiB` free after first boot) + opt-in **47 MiB UBIFS `extroot`** (`mtd10`, `37.5 MiB` usable wear-leveled `/overlay`, survives `sysupgrade`) |
 | **Wireless** | Dual-band **Wi-Fi 6 AX1800** (`MT7915DAN` + `MT7975DN`, dual-PCIe `14c3:7915` / `14c3:7916`, automatic factory `caldata` from read-only `wifi` JFFS2). Measured `235 Mbps` Wi-Fi-to-Wi-Fi (~470 Mbps one-way radio) and `230-318 Mbps` bridged Wi-Fi-to-LAN. |
 | **Hardware Offload** | **ACP coherent DMA** (`&pcie0`, `&pcie1`, `&gmac/idm`) + **PPE/IDM offload** + `e1600-netune` (dual-core IRQ/RPS/XPS, PAUSE off, GRO on) |
 | **Ethernet** | 4x GbE (`lan1`-`lan3` + `wan`, internal GEPHYs @ MDIO `0x0A`-`0x0D`). Measured `459 Mbps` TX / `587 Mbps` RX (peak `605 Mbps`) router-generated `iperf3` on `lan2`. |
@@ -63,8 +63,8 @@ From **left to right** (or **bottom to top** looking at the top view PCB):
 
 Prebuilt verified images (plus the optional 142-package `kmod-*.apk` bundle) are available under **GitHub Releases**, and are also generated locally in the gitignored `out/` directory when building from source:
 
-- **Factory / `sysupgrade` / Stock Web UI image**: `openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin` (`20,972,052` bytes, SHA-256 `1cab85c6f7d62999b8352d4a080e0c58e9c2ad77ab460fdab6a8f0dec502277e`)
-- **RAM-boot installer / recovery image**: `openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-phase4-initramfs.uImage` (`8,123,659` bytes, Load/Entry `0x48008000`, SHA-256 `da989804df4c1a9faa2d07045877f96bfb234d6f0d85dcbba83029cb537567f2`)
+- **Factory / `sysupgrade` / Stock Web UI image**: `openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin` (`20,972,052` bytes, SHA-256 `78a9696b01984aee671a727f1566fd9b8a72ef734bd1d4a0402dd78419f1dcb3`)
+- **RAM-boot installer / recovery image**: `openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-phase4-initramfs.uImage` (`8,126,123` bytes, Load/Entry `0x48008000`, SHA-256 `78d7940ab8b2c6a7d59c6ecba50f93f0335bb09262409db71a95f7763f7f0ae3`)
 
 > [!WARNING]
 > **Keep the `WAN` port physically unplugged** while booted into the stock CTCC firmware (`slot0`), because stock `/etc/enable` attempts to pull and execute remote scripts over plain HTTP. Connect only your PC to a LAN port during the upgrade.
@@ -105,6 +105,21 @@ Once OpenWrt `initramfs` boots in RAM:
    ```
 
 > **Note**: Always use Load/Entry **`0x48008000`** (`phase4-initramfs.uImage`) for TFTP `bootm`. Loading at `0x40008000` collides with U-Boot GMAC DMA buffers.
+
+---
+
+## Optional: Enable 47 MiB UBIFS `extroot` (`37.5 MiB` Usable `/overlay`)
+
+The E1600 has a completely blank 47 MiB NAND region (`0x03f00000` to `0x06e00000`, `mtd10` `userdata`) right behind both firmware slots, well clear of stock `ctcap`/`status`. It ships untouched by default; to expand `/overlay` from `11.1 MiB` JFFS2 to **`37.5 MiB` wear-leveled UBIFS** (which also preserves configs and packages across future `sysupgrade`s), run:
+
+```sh
+e1600-userdata-init --plan     # verify mtd10 geometry (read-only)
+e1600-userdata-init --auto     # format blank userdata as UBI/UBIFS (skips bad blocks)
+/etc/init.d/e1600-userdata start  # migrate current /overlay config & enable extroot
+sync && reboot
+```
+
+After reboot, `df -h /overlay` will show `/dev/ubi0_0` mounted on `/overlay` (`37.5M` total, `35.5M` free). On future `sysupgrade`s, `/etc/init.d/e1600-userdata` detects the existing verified UBIFS volume and re-enables `extroot` automatically on next reboot.
 
 ---
 
@@ -169,7 +184,7 @@ make -C upstream/openwrt-25.12 -j"$(nproc)"
 | `upstream/openwrt-25.12` | Shallow git submodule (`openwrt/openwrt`, exact tag `v25.12.6`, `64900e756efa`) | Submodule |
 | `assets/` | Hardware exterior and PCB top/bottom teardown photos | Yes |
 | `overlay/` | Base E1600 kernel patches, DTS, and `base-files` overlays | Yes |
-| `overlay-25.12/` | `v25.12.6` overlays: bad-block-safe `042` patch, `zx279128s-slotpart.c`, `e1600-fwslot`, `e1600-mkfactory.mjs`, rebased `mt76` `001`-`004`, DTS, and `Makefile.e1600` | Yes |
+| `overlay-25.12/` | `v25.12.6` overlays: bad-block-safe `042` patch, `zx279128s-slotpart.c`, `e1600-fwslot`, `e1600-mkfactory.mjs`, `e1600-userdata` UBIFS extroot, rebased `mt76` `001`-`004`, DTS, and `Makefile.e1600` | Yes |
 | `configs/` | OpenWrt `.config` fragments (`e1600-phase4-25.12.diffconfig`) and non-secret 532-byte `verhdr` seed | Yes |
 | `scripts/` | `apply-overlay-25.12.sh`, `verify-phase4-images.sh`, `verify-ramboot.sh`, `apply-overlay.sh` | Yes |
 | `docs/` | Hardware findings, DTS analysis, porting reports, and stock firmware security audit | Yes |
