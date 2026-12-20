@@ -90,7 +90,7 @@ Default (no arguments):
   1. Resets only overlay-touched paths in upstream/openwrt-25.12/
      without touching dl/, build_dir/, staging_dir/, tmp/, .config, or feeds/.
   2. Bridges Linux 6.18 generic files, target/linux/sanechips/, and
-     crypto/netsupport/other kernel module makefiles from upstream/openwrt/.
+     crypto/lib/netfilter/netsupport/other kernel module makefiles from upstream/openwrt/.
   3. Copies audited E2631 patches (031, 034, 035, 036) and SoC-generic
      ACP/PPE/IDM/FFE kernel files from upstream/zte-e2631-openwrt.
   4. Sets '# CONFIG_ZX_FFE is not set' in target config-6.18.

@@ -33,7 +33,7 @@ Configured via [configs/e1600-phase3-25.12-initramfs.diffconfig](../../configs/e
 - **Core Userland (Baked-in)**: `luci` (`uhttpd`), `iwinfo`/`libiwinfo`, `nand-utils`, `dropbear`, `openssh-sftp-server`, and custom BusyBox (`nc`, `tftp` get/put/blocksize).
 - **Baked-in Kernel Modules (`=y`, 11)**: `mt7915e`, `mt7915-firmware`, `nft-offload`, `ppp`, `pppoe`, `wireguard`, `tun`, `nft-tproxy`, `nft-socket`, `nf-conntrack-netlink`, and `tcp-bbr`. All 6 tested baked-in modules (`wireguard`, `tun`, `tcp_bbr`, `nft_tproxy`, `nft_socket`, `nf_conntrack_netlink`) verified `OK` via `modprobe`.
 - **Modular Kernel Modules (`=m`, 53 requested)**: Curated router/networking set covering SQM/CAKE (`sched-cake`, `sched-core`, `ifb`, `sched-ctinfo`, `sched-connmark`, `sched-flower`, `sched-bpf`, `sched-prio`, `sched-act-vlan`), firewall/NAT/diagnostics (`nft-bridge`, `nft-netdev`, `nft-queue`, `br-netfilter`, `nf-nathelper`, `nf-nathelper-extra`, `nf-nat6`, `nf-log`, `nf-log6`, `nft-compat`, `nft-connlimit`, `nft-xfrm`, `nft-dup-inet`, `nft-arp`, `inet-diag`, `netlink-diag`), multi-WAN/virtual links (`macvlan`, `veth`, `dummy`, `vrf`, `bonding`, `tcp-hybla`), tunnels/VPN (`ipsec`/`ipsec4`/`ipsec6`, `xfrm-interface`, `ip-vti`/`ip6-vti`, `gre`/`gre6`, `ipip`, `sit`, `ip6-tunnel`, `vxlan`, `fou`/`fou6`, `l2tp`/`l2tp-eth`/`l2tp-ip`, `pppol2tp`, `pptp`), plus `zram` and `ikconfig` (USB/SATA excluded).
-  - Build output: **`144` `kmod-*.apk` packages** (`3.6 MiB` total + `packages.adb`).
+  - Build output: **`143` `kmod-*.apk` packages** (`3.6 MiB` total + `packages.adb`, single consistent vermagic `4d530cc7fcbf4abc92cb3fa1667701e7`).
 
 ---
 
@@ -93,5 +93,5 @@ Booted non-destructively in RAM on the physical ZTE ZXHN E1600 (`OpenWrt 25.12.6
 
 1. Include `e2631-netune` for dual-core IRQ/RPS/XPS spreading and `ethtool -A <port> rx off tx off` to eliminate GEPHY PAUSE frame caps and ensure clean `1G` link renegotiation.
 2. Bake `vm.min_free_kbytes=4096` and `net.core.netdev_max_backlog=4096` into `/etc/sysctl.d/`.
-3. Optionally configure a local or hosted `packages.adb` repository URL for the `144` custom `kmod-*.apk` packages.
+3. Optionally configure a local or hosted `packages.adb` repository URL for the `143` custom `kmod-*.apk` packages.
 4. Package persistent Phase 4 images targeting `slot1` (`0x02300000`) while keeping stock `Bootloader` (`mtd0`), `tag` (`mtd1`), `wifi` (`mtd2`), and stock `slot0` untouched.

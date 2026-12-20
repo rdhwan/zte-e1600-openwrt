@@ -12,7 +12,7 @@ All backups in `backups/` are complete 1:1 dumps of the `FS35ND01G` (128 MiB, 2 
 |---|---:|---|---|
 | `mtd0_Bootloader.bin` | `0x0100000` (1 MiB) | `0x00000000..0x00100000` | BootROM header (`"0001ZXIC"`, `"RSA2048"` marker), SPL/BL1, U-Boot `2013.04` (Dec 31 2020), env @ `0x0c0000`. **NEVER overwrite.** |
 | `mtd1_tag.bin` | `0x0100000` (1 MiB) | `0x00100000..0x00200000` | Factory TagParam TLV (`"3333"` magic, len `0x017b`, 391 non-`0xFF` bytes ending at `0x0186`). Stores MAC0 `a8:02:db:a3:a3:84` @ `0x1e`, model `"ZXHN E1600"`, SN, SSIDs, region `1000000`. **No boot-slot selector stored here.** |
-| `mtd2_wifi.bin` | `0x0100000` (1 MiB) | `0x00200000..0x00300000` | Erased (`0xFF`). MT7915DAN uses on-chip eFuse (`eeFlashId=7915`). |
+| `mtd2_wifi.bin` | `0x0100000` (1 MiB) | `0x00200000..0x00300000` | Valid JFFS2 filesystem in EB 5 (`0xa0000`, `123,555` non-`0xFF` B, magic `85 19 02 e0`) holding factory MT7915D `caldata` (`15 79` magic, extracted via `11-mt76-caldata`). **NEVER overwrite.** |
 | `mtd3_usercfg.bin` | `0x0200000` (2 MiB) | `0x00300000..0x00500000` | Stock JFFS2 user config. |
 | `mtd4_defcfg.bin` | `0x0200000` (2 MiB) | `0x00500000..0x00700000` | Stock JFFS2 default config. |
 | `mtd5_slot0.bin` | `0x1c00000` (28 MiB) | `0x00700000..0x02300000` | **Stock CTCC `V1.0.1.0B1.1001`** (`ZXHN ZE1600 V1.0.0`, `serial=0x4`). **Active boot slot** (ties go to slot 0). |
@@ -82,7 +82,7 @@ From `logs/serial-boot-log.txt` (lines 563–576), stock Linux defines these 4 u
 | *(unused gap)* | `0x03f00000..0x06200000` | 35 MiB | **0** (100% erased `0xFF`) |
 | `plugin` | `0x06200000..0x06a00000` | 8 MiB | **0** (100% erased `0xFF`) |
 | `ipks` | `0x06a00000..0x06e00000` | 4 MiB | **0** (100% erased `0xFF`) |
-| `ctcap` | `0x06e00000..0x07a00000` | 12 MiB | 5 blocks (`0x6e00000`, `0x7200000`, `0x7360000`, `0x79a0000`..`0x7a00000`) |
+| `ctcap` | `0x06e00000..0x07a00000` | 12 MiB | 7 blocks (`0x6e00000`, `0x6e20000`, `0x7200000`, `0x7360000`, `0x79a0000`, `0x79c0000`, `0x79e0000`) |
 | `status` | `0x07a00000..0x07f00000` | 5 MiB | 1 block (`0x7d20000`) |
 | *(tail)* | `0x07f00000..0x08000000` | 1 MiB | 0 |
 
@@ -123,7 +123,7 @@ From `logs/serial-boot-log.txt` (lines 563–576), stock Linux defines these 4 u
 Two-tier storage (identical to E2631, zero risk to stock `slot0`):
 1. **Tier 1 (built-in, inside active OpenWrt slot)**:
    - `kernel` @ `slot + 0x000000` (`4 MiB`, `KERNEL_SIZE := 4096k`, padded to `0x400000`).
-   - `rootfs` @ `slot + 0x0400000` (`16 MiB` partition, `0x0400000..0x1400000`).
+   - `rootfs` @ `slot + 0x400000` (`16 MiB` partition, `0x400000..0x1400000`).
    - `rSize` in `verhdr` stops at `ceil(squashfs_len / 0x20000)` — leaving the tail of the 16 MiB partition as **writable JFFS2 `rootfs_data`** (using patches `029`/`030` in-data cleanmarkers so on-die ECC never double-programs a page!).
    - Because `rCrc` stops before `rootfs_data`, config writes **never** break `cspboot`'s CRC check.
 2. **Tier 2 (optional, in blank 47 MiB `userdata`)**:
@@ -151,14 +151,14 @@ Evidence directly from `backups/mtd0_Bootloader.bin` and `logs/serial-boot-log.t
 
 1. **BootROM / SPL / U-Boot are non-secure**:
    - Serial boot log (`logs/serial-uboot.txt` L5, L15): `non secure boot` and `non secure uboot`.
-   - `mtd0_Bootloader.bin` contains `"RSA2048"` markers in the BootROM headers (`0x0a0`, `0x200a0`) and `zteboot_verify_signature` symbol strings, **but** explicitly prints at `0x5aea7`:
+   - `mtd0_Bootloader.bin` contains `"RSA2048"` markers in the BootROM headers (`0x0a0`, `0x200a0`) and `zteboot_verify_signature` symbol strings, **but** explicitly prints at `0x5ae89` (`CSPBOOT_VERIFY_SIGN_XXX` at `0x5ae9f`):
      `"public_key inited but CSPBOOT_VERIFY_SIGN_XXX not enable"`
    - `cspboot` validates **only** `innerMagic` (`+0xf4`), `CRC1` (`+0xa4`), `kCrc` (`+0x3c`), and `rCrc` (`+0x48`) — **zero RSA signature check, zero AES decryption**.
 2. **Stock E1600 rootfs is NOT encrypted**:
    - `mtd5_slot0.bin @ 0x3a0000` starts with plaintext JFFS2 (`85 19 03 20`) and readable filenames (`bin`, `ctcap`).
    - *(Correction to earlier `materials/` assumption)*: Only `materials/1. E1600 convert to H3601/upgrade.bin` (for **H3601**, `key1=0x266/key2=0x6`) and E2631 stock packages (`key1=0x1351/key2=0x5211`) have AES-128-ECB encrypted rootfs. Stock E1600's flashed rootfs is plaintext JFFS2.
 3. **E2631 precedent**:
-   - `upstream/zte-e2631-openwrt` **does** flash a plaintext `factory.bin` (built by `mkfactory.mjs` with `hdr_ofs = 0`, `bootIncl = 0`, matching `key1`/`key2`/`product`) directly through the vendor `supgrade.html` page (see `docs/refs-local/H3600镜像体积与E2631原厂supgrade刷入可行性-2026-10-12.txt`).
+   - `upstream/zte-e2631-openwrt` **does** flash a plaintext `factory.bin` (built by `mkfactory.mjs` with `hdr_ofs = 0`, `bootIncl = 0`, matching `key1`/`key2`/`product`) directly through the vendor `supgrade.html` page (see `upstream/zte-e2631-openwrt/docs/refs-local/H3600镜像体积与E2631原厂supgrade刷入可行性-2026-10-12.txt`).
    - On E1600, stock Web UI (`supgrade.html` / `cspd` upgrade daemon) checks the outer magic, `verhdr` CRCs, `key1=0x241`/`key2=0x1`, and `product="ZXHN ZE1600 V1.0.0"`, which `mkfactory.mjs` can reproduce 100% verbatim using the 512-byte `verhdr` from `mtd5_slot0.bin`.
    - **Remaining unverified risk**: Because the stock CTCC E1600 Linux root password is locked and we have not inspected `cspd`'s userspace upgrade handler binary inside `mtd5_slot0.bin`, we cannot yet guarantee whether stock CTCC Web UI adds an extra userspace signature check or version gate beyond what `cspboot` checks.
 
