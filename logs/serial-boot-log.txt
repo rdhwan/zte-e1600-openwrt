@@ -1092,7 +1092,7 @@ tc utility, iproute2-ss120521
 11930:23:19 [stun_mgr][Info] [stun_mgr.c(358)StunInit] module init success!stun
 11930:23:19 [binding_mgr][Info] [binding_mgr.c(1653)bindingInit] [bindingInit] end
 11930:23:19 [dhcp6c][Info] [dhcp6c_inst.c(2193)_DHCP6CInit] SubScribPublish DHCP6C OPT Service OK
-11930:23:19 [DB][Info] [dbc_person_wlan(440)dbPersonInitPSK] set wlan0: ueuu9594 from flash 
+11930:23:19 [DB][Info] [dbc_person_wlan(440)dbPersonInitPSK] set wlan0: <REDACTED_PSK> from flash 
 11930:23:19 [multiapd_mgr][Info] [multiapd_mgr.c(689)MultiapMgrPower] MultiapMgrEvent=0x1100, wMsgLen=0
 11930:23:19 [multiapd_mgr][Info] [multiapd_mgr.c(695)MultiapMgrPower] SubScribPublish multiap Service OK
 11930:23:19 [slaac_mgr][Info] [slaac_mgr.c(1992)slaacInit] SubScribPublish SLAAC OPT Service OK
@@ -1101,7 +1101,7 @@ tc utility, iproute2-ss120521
 11930:23:19 [DB][Info] [dbc_person_wlan(418)dbPersonInitPSK] get wlan1:KeyPassphrase1 from flash fail
 11930:23:19 [DB][Info] [dbc_person_wlan(418)dbPersonInitPSK] get wlan2:KeyPassphrase1 from flash fail
 11930:23:19 [DB][Info] [dbc_person_wlan(418)dbPersonInitPSK] get wlan3:KeyPassphrase1 from flash fail
-11930:23:19 [DB][Info] [dbc_person_wlan(440)dbPersonInitPSK] set wlan4: ueuu9594 from flash 
+11930:23:19 [DB][Info] [dbc_person_wlan(440)dbPersonInitPSK] set wlan4: <REDACTED_PSK> from flash 
 11930:23:19 [DB][Info] [dbc_person_wlan(418)dbPersonInitPSK] get wlan5:KeyPassphrase1 from flash fail
 11930:23:19 [DB][Info] [dbc_person_wlan(418)dbPersonInitPSK] get wlan6:KeyPassphrase1 from flash fail
 11930:23:19 [DB][Info] [dbc_person_wlan(418)dbPersonInitPSK] get wlan7:KeyPassphrase1 from flash fail
