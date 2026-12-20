@@ -1,0 +1,38 @@
+#!/bin/sh
+# First-boot safety net for the ZTE ZXHN E1600 -- ARMED ONLY ON REQUEST.
+#
+# To arm the 600s auto-revert to the other firmware slot on next boot:
+#     touch /etc/e1600-trial-arm
+# To accept the boot and disarm the auto-revert:
+#     e1600-commit
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+TRIAL_TIMEOUT=${TRIAL_TIMEOUT-600}
+CONFIRM=${CONFIRM-/etc/e1600-accepted}
+ARM=/etc/e1600-trial-arm
+
+[ -f "$CONFIRM" ] && exit 0
+
+if [ ! -f "$ARM" ]; then
+	echo "e1600-trial: disarmed (no $ARM) - this image keeps the boot; run e1600-commit to record acceptance"
+	exit 0
+fi
+
+echo "e1600-trial: this boot is a trial - run e1600-commit within ${TRIAL_TIMEOUT}s to keep it"
+
+left=$TRIAL_TIMEOUT
+while [ "$left" -gt 0 ] && [ ! -f "$CONFIRM" ]; do
+	sleep 5
+	left=$((left - 5))
+done
+
+if [ -f "$CONFIRM" ]; then
+	echo "e1600-trial: accepted, staying"
+	exit 0
+fi
+
+echo "e1600-trial: nobody accepted it, handing the boot back to the stock slot"
+if e1600-fwslot switch; then
+	reboot
+else
+	echo "e1600-trial: the switch failed, staying put - fix it by hand"
+fi

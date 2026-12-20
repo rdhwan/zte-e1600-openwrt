@@ -6,6 +6,13 @@ START=20
 PORTS="lan1 lan2 lan3 wan"
 
 start() {
+	# Lower min_free_kbytes ONLY during 128 MiB ramboot (with 32 MiB CMA);
+	# full 256 MiB persistent flash boot keeps OpenWrt's 16384 kB default.
+	mem_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null)
+	if [ -n "$mem_kb" ] && [ "$mem_kb" -lt 163840 ]; then
+		sysctl -qw vm.min_free_kbytes=4096
+	fi
+
 	[ -w /proc/sys/net/core/rps_sock_flow_entries ] && \
 		echo 1024 > /proc/sys/net/core/rps_sock_flow_entries 2>/dev/null
 

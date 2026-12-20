@@ -1,0 +1,8 @@
+#!/bin/sh
+# Disarm the first-boot auto-revert (/sbin/e1600-trial).
+touch /etc/e1600-accepted || {
+	echo "e1600-commit: cannot write /etc/e1600-accepted - is the overlay mounted?" >&2
+	exit 1
+}
+sync
+echo "e1600-commit: accepted, the auto-revert is disarmed"

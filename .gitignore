@@ -12,6 +12,7 @@ out/
 tmp/
 *.uImage
 *.bin
+!configs/e1600-verhdr-seed.bin
 *.img
 *.tar.*
 

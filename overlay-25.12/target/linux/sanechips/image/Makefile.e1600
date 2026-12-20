@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# ZTE ZXHN E1600 Phase 4 persistent dual-slot layout (overrides overlay/ in 25.12 only).
+#
+# Flash kernel uses Load/Entry 0x40008000 (full 256 MiB RAM);
+# TFTP RAM-boot initramfs uses 0x48008000 (clears U-Boot GMAC DMA buffers).
+
+define Device/zte_zxhn-e1600
+  DEVICE_VENDOR := ZTE
+  DEVICE_MODEL := ZXHN E1600
+  DEVICE_DTS := zx279128s-zte-zxhn-e1600
+  DEVICE_DTS_DIR := $(TOPDIR)/target/linux/sanechips/dts
+  KERNEL_SIZE := 4096k
+  KERNEL := kernel-bin | append-dtb | uImage none | zte-slot-marker | \
+	check-size $$(KERNEL_SIZE)
+  KERNEL_INITRAMFS := kernel-bin | append-dtb | uImage-ramboot
+  KERNEL_INITRAMFS_SUFFIX := .uImage
+  DEVICE_PACKAGES := kmod-mt7915e kmod-mt7915-firmware e1600-fwslot \
+	kmod-nft-offload ethtool ubi-utils block-mount
+  IMAGES := factory.bin
+  IMAGE/factory.bin := e1600-factory
+endef
+TARGET_DEVICES += zte_zxhn-e1600
+
+define Build/e1600-factory
+	node $(TOPDIR)/tools/e1600-mkfactory.mjs pack \
+		--template $(TOPDIR)/configs/e1600-verhdr-seed.bin \
+		--version "OpenWrt-25.12.6" \
+		--serial 5 \
+		--kernel $(IMAGE_KERNEL) --rootfs $(IMAGE_ROOTFS) \
+		--rootfs-at 0x400000 --header-at 0x1400000 --out $@
+endef

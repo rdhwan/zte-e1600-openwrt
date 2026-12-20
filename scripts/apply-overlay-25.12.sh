@@ -66,6 +66,9 @@ EXTRA_PATHS=(
 	"package/kernel/mt76/patches/003-mt7915-rate-limit-station-WTBL-polling-on-tx-free.patch"
 	"package/kernel/mt76/patches/004-mt76-mmio-skip-outer-sync-on-coherent-register-writes.patch"
 	"package/kernel/mac80211/patches/build/999-backport-net-h-6.18-enum.patch"
+	"tools/e1600-mkfactory.mjs"
+	"configs/e1600-verhdr-seed.bin"
+	"package/firmware/e1600-fwslot"
 )
 
 reset_touched() {
@@ -235,6 +238,13 @@ fi
 if [[ -d "${OVERLAY_2512_DIR}" ]]; then
 	cp -a "${OVERLAY_2512_DIR}/." "${OPENWRT_DIR}/"
 	echo "Applied overlay-25.12/ onto upstream/openwrt-25.12/."
+fi
+
+# Copy E1600 verhdr seed template for factory image packing
+if [[ -f "${REPO_ROOT}/configs/e1600-verhdr-seed.bin" ]]; then
+	mkdir -p "${OPENWRT_DIR}/configs"
+	cp -a "${REPO_ROOT}/configs/e1600-verhdr-seed.bin" "${OPENWRT_DIR}/configs/e1600-verhdr-seed.bin"
+	echo "Copied configs/e1600-verhdr-seed.bin into upstream/openwrt-25.12/configs/."
 fi
 
 # Hook Makefile.e1600
