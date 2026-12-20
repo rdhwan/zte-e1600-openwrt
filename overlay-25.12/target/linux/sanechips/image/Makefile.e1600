@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
 # ZTE ZXHN E1600 Phase 4 persistent dual-slot layout (overrides overlay/ in 25.12 only).
+# Adapted from Zlion-Y/zte-e2631-openwrt (Makefile.e2631) on 2026-12-20.
 #
 # Flash kernel uses Load/Entry 0x40008000 (full 256 MiB RAM);
 # TFTP RAM-boot initramfs uses 0x48008000 (clears U-Boot GMAC DMA buffers).

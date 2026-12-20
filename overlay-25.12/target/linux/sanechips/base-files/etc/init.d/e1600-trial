@@ -1,6 +1,8 @@
 #!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
 # Runs /sbin/e1600-trial as a one-shot service on boot.  The script is a no-op unless
 # /etc/e1600-trial-arm exists.
+# Adapted from Zlion-Y/zte-e2631-openwrt (etc/init.d/e2631-trial) on 2026-12-20.
 START=99
 USE_PROCD=1
 

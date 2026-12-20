@@ -1,4 +1,7 @@
-// E2631 factory-package packer (ZX279128S / ZXHN E2631 A/B slot upgrade format).
+// SPDX-License-Identifier: GPL-2.0-only
+// ZTE ZXHN E1600 factory-package packer (ZX279128S A/B slot upgrade format).
+// Adapted from Zlion-Y/zte-e2631-openwrt (tools/mkfactory.mjs, GPL-2.0-only)
+// on 2026-12-20 (forwards --serial to assemble() during pack).
 //
 //   layout: [16 outer magic][4 hdr_ofs=0][512 verhdr][body .. EOF]
 //   body  : [32B slot marker][kernel extent][0x00 pad to 128K][rootfs extent][0xFF pad to 128K]

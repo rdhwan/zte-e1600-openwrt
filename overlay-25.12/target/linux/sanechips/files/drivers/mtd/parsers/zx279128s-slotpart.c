@@ -2,6 +2,10 @@
 /*
  * zx279128s-slotpart - slot-aware MTD partition parser for the ZTE ZXHN E1600/E2631.
  *
+ * Adapted from Zlion-Y/zte-e2631-openwrt (zx279128s-slotpart.c, GPL-2.0-only)
+ * on 2026-12-20 to add bad-block-skipping verhdr scanning, -EUCLEAN bitflip
+ * tolerance, dynamic rootfs/slot1-header sizing, and read-only wifi fallback.
+ *
  * The board carries two whole-system 28 MiB slots and cspboot picks the boot
  * slot by version-header serial, not by position ("the two systems can swap
  * in place").

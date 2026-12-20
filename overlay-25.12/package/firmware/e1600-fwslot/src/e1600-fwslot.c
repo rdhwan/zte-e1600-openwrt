@@ -2,6 +2,10 @@
 /*
  * e1600-fwslot - select and flash the ZTE ZXHN E1600 firmware slots from Linux.
  *
+ * Adapted from Zlion-Y/zte-e2631-openwrt (e2631-fwslot.c, GPL-2.0-only) on
+ * 2026-12-20 for ZTE ZXHN E1600 (product "ZXHN ZE1600 V1.0.0", stock prefix
+ * "V1.0.1.", and bad-block-skipping logical_to_phys() write/erase/verify).
+ *
  * E1600 keeps two whole-system firmware slots in SPI NAND:
  *   slot 0 @ 0x00700000 .. 0x02300000   (28 MiB)
  *   slot 1 @ 0x02300000 .. 0x03F00000   (28 MiB)
@@ -12,10 +16,8 @@
  *
  * Images use the vendor upgrade package format, so one file installs from the
  * vendor web page or from OpenWrt sysupgrade, and the two systems can swap in
- * place.  Unlike the SR1010, an E1600 package carries no bootloader
- * (header +0x8c == 0) and its kernel extent is a plaintext uImage; only the
- * stock rootfs is AES-128-ECB at rest, and that decryption lives in the vendor
- * kernel's MTD read path, so a mainline kernel reads plain bytes.
+ * place.  An E1600 package carries no bootloader (header +0x8c == 0) and both
+ * its kernel extent (uImage) and stock rootfs (JFFS2) are stored in plaintext.
  *
  * "switch" checks the other slot against the CRCs recorded in its header and
  * then rewrites only that header with a higher serial, so the next boot

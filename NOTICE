@@ -1,0 +1,89 @@
+NOTICE — Licenses, Attribution & Third-Party Material
+=====================================================
+
+Unless explicitly stated otherwise below, all original code, overlays, patches,
+device trees, scripts, and documentation in this repository are licensed under
+the GNU General Public License version 2.0 only (GPL-2.0-only), matching
+OpenWrt and the Linux kernel. See LICENSE for the full text.
+
+--------------------------------------------------------------------------------
+1. Upstream Projects & Attribution (GPL-2.0-only)
+--------------------------------------------------------------------------------
+
+This ZTE ZXHN E1600 port stands directly on the work of the following upstream
+projects and contributors:
+
+a) OpenWrt Project (v25.12.6)
+   URL     : https://github.com/openwrt/openwrt (tag v25.12.6)
+   License : GPL-2.0-only (individual packages carry their own upstream licenses)
+   Role    : Base userspace, buildsystem, ABI-frozen 25.12.6 package feeds,
+             mac80211 backports-6.18.55, and mt76 driver stack.
+
+b) OpenWrt PR #25469 (target/linux/sanechips) & Zlion-Y/openwrt-sanechips-mirror
+   URL     : https://github.com/openwrt/openwrt/pull/25469
+             https://github.com/Zlion-Y/openwrt-sanechips-mirror
+             (branch pr-zte-zxhn-h3600)
+   Authors : Navid Ghahremani <ghahramani.navid@gmail.com> and contributors
+   License : GPL-2.0-only
+   Role    : Linux 6.18 ZX279128S SoC enablement (SMP, CRM clock/reset,
+             pinmux, modified PL011 UART, SPI-NAND controller, GMAC/switch/MDIO,
+             PCIe controller/PHY, and PL310 L2C I/O read serialization).
+
+c) Zlion-Y/zte-e2631-openwrt
+   URL     : https://github.com/Zlion-Y/zte-e2631-openwrt
+   Authors : Zlion-Y, Sheldon Qi <3365420+xdqi@users.noreply.github.com>,
+             Navid Ghahremani, and contributors
+   License : GPL-2.0-only
+   Role    : Direct upstream source for:
+             - ACP coherent DMA init (arch/arm/mach-zte/zx279128s.c)
+             - PPE + Wi-Fi IDM hardware offload (drivers/net/ethernet/zte/ +
+               patches 034/035)
+             - JFFS2 program-once cleanmarkers (patches 029/030), PCIe retrain
+               gate (031), slot-aware MTD parser (033), Foresee SPI-NAND fix
+               (036), and bad-block marker preservation (039)
+             - mt76 performance/stability patches (002, 003, 004 — 004 authored
+               by Sheldon Qi)
+             - Upstream basis adapted for the ZTE ZXHN E1600 in:
+               * overlay-25.12/package/firmware/e1600-fwslot/ (from e2631-fwslot)
+               * overlay-25.12/tools/e1600-mkfactory.mjs (from tools/mkfactory.mjs)
+               * overlay-25.12/target/linux/sanechips/files/drivers/mtd/parsers/
+                 zx279128s-slotpart.c (bad-block-scanning E1600 adaptation)
+               * overlay-25.12/target/linux/sanechips/base-files/lib/upgrade/
+                 platform.sh
+               * overlay-25.12/target/linux/sanechips/base-files/{etc/init.d/
+                 e1600-netune,sbin/e1600-netune-apply,etc/hotplug.d/iface/
+                 20-e1600-netune}
+               * overlay-25.12/target/linux/sanechips/base-files/{etc/init.d/
+                 e1600-trial,sbin/e1600-trial,sbin/e1600-commit}
+               * overlay-25.12/target/linux/sanechips/image/Makefile.e1600
+
+d) Broader Sanechips / ZTE Community Research
+   - cnjn (right.com.cn thread-8486503): GEPHY 802.3x PAUSE-frame findings on
+     sibling ZX279133/ZX279128S switches.
+   - zwzzrl: net.core.netdev_max_backlog tuning observations.
+   - grayawa/ZTE-z50x-OpenWRT: reference community ZX279128S hardware notes.
+
+--------------------------------------------------------------------------------
+2. Non-GPL Interoperability Data Carried In-Tree
+--------------------------------------------------------------------------------
+
+1. configs/e1600-verhdr-seed.bin (532 bytes)
+   Source  : 512-byte ZTE ZXHN E1600 version-header slice (verhdr) plus 20-byte
+             ZTE outer magic/offset prefix, extracted from stock firmware.
+   Contents: Product identifiers ("ZXHN ZE1600 V1.0.0", "V1.0.1"), key1/key2
+             (0x241 / 0x1), slot address table (0x700000 / 0x2300000), and
+             header CRCs. Contains NO executable code, NO MAC addresses, NO
+             device serial numbers, and NO passwords.
+   Basis   : Minimal functional data template rewritten by e1600-mkfactory.mjs
+             (geometry, CRCs, version string) for interoperability with the
+             stock ZTE cspboot bootloader and stock Web UI updater, following
+             the same compliance posture as Zlion-Y/zte-e2631-openwrt's
+             seed/vendor-verhdr-8b8.bin.
+
+--------------------------------------------------------------------------------
+3. Dual-Licensed Device Trees
+--------------------------------------------------------------------------------
+
+Board device tree sources (overlay/ and overlay-25.12/
+target/linux/sanechips/dts/zx279128s-zte-zxhn-e1600.dts) are dual-licensed
+GPL-2.0-only OR BSD-2-Clause, matching Linux kernel ARM DTS conventions.

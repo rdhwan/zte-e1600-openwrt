@@ -1,5 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
 # First-boot safety net for the ZTE ZXHN E1600 -- ARMED ONLY ON REQUEST.
+# Adapted from Zlion-Y/zte-e2631-openwrt (e2631-trial) on 2026-12-20.
 #
 # To arm the 600s auto-revert to the other firmware slot on next boot:
 #     touch /etc/e1600-trial-arm

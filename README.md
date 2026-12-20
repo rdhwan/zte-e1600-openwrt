@@ -96,6 +96,10 @@ sysupgrade /tmp/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factor
 Keep the upstream submodules clean; all board changes live in `overlay/`, `overlay-25.12/`, `configs/`, and `scripts/`.
 
 ```sh
+# 0. Clone with all upstream submodules
+git clone --recurse-submodules <repo-url>
+cd zte-e1600
+
 # 1. Apply Linux 6.18 bridge, E2631 patches, and E1600 overlays onto upstream/openwrt-25.12
 ./scripts/apply-overlay-25.12.sh
 
@@ -126,6 +130,7 @@ make -C upstream/openwrt-25.12 -j"$(nproc)"
 | `docs/` | Hardware findings, DTS analysis, porting reports, and security audit | Yes |
 | `logs/` | Captured UART cold-boot, U-Boot probing, and OpenWrt validation logs | Yes |
 | `plans/` | Milestone plans for Phase 1–4 | Yes |
+| `LICENSE` / `NOTICE` | `GPL-2.0-only` license and upstream/third-party attribution notice | Yes |
 | `out/` | Local build output directory containing compiled `.bin` and `.uImage` images | Ignored |
 | `backups/` | Off-device `nanddump` flash backups (`mtd0`–`mtd7`) | Ignored |
 | `materials/` | Vendor firmware dumps and conversion files | Ignored |
@@ -138,3 +143,16 @@ make -C upstream/openwrt-25.12 -j"$(nproc)"
 - [docs/findings/phase3-validation-report.md](docs/findings/phase3-validation-report.md) — OpenWrt `v25.12.6` migration, ACP coherent DMA, and PPE/IDM offload benchmarks
 - [docs/findings/phase2-validation-report.md](docs/findings/phase2-validation-report.md) — Initial read-only RAM-boot bring-up & verified backups
 - [docs/findings/stock-firmware-security-audit.md](docs/findings/stock-firmware-security-audit.md) — Security audit of stock CTCC `slot0` firmware
+
+---
+
+## Credits, Attribution & License
+
+This port would not exist without the upstream SoC, offload, and dual-slot work of the OpenWrt and Sanechips community:
+
+- **[OpenWrt Project (`v25.12.6`)](https://github.com/openwrt/openwrt)** — Base OS, buildsystem, `mac80211`/`mt76` stack, and official `25.12.6` `arm_cortex-a9` package feeds (`GPL-2.0-only`).
+- **[OpenWrt PR #25469 (`target/linux/sanechips`)](https://github.com/openwrt/openwrt/pull/25469)** by **Navid Ghahremani** and contributors (mirrored at **[Zlion-Y/openwrt-sanechips-mirror](https://github.com/Zlion-Y/openwrt-sanechips-mirror)**) — Core Linux `6.18` `ZX279128S` platform, SMP, clocks/reset, PL011 UART, SPI-NAND, GMAC/switch/MDIO, PCIe, and PL310 L2C read serialization.
+- **[Zlion-Y/zte-e2631-openwrt](https://github.com/Zlion-Y/zte-e2631-openwrt)** by **Zlion-Y**, **Sheldon Qi** (`mt76` coherent MMIO sync optimization), and contributors — ACP coherent DMA (`zx279128s.c`), PPE + Wi-Fi IDM offload, JFFS2/Foresee/bad-block kernel patches (`029`/`030`/`031`/`033`/`036`/`039`), and the upstream basis for `e1600-fwslot`, `e1600-mkfactory.mjs`, `zx279128s-slotpart.c`, `platform.sh`, `e1600-netune`, and `e1600-trial`.
+- **Sanechips / ZTE Community** — `cnjn` (`right.com.cn` thread-8486503, GEPHY PAUSE-frame findings), `zwzzrl` (`netdev_max_backlog` tuning), and `grayawa/ZTE-z50x-OpenWRT`.
+
+**License**: This repository is licensed under the **GNU General Public License v2.0 only (`GPL-2.0-only`)** (see [LICENSE](LICENSE)). Board DTS files are dual-licensed `GPL-2.0-only OR BSD-2-Clause`. See [NOTICE](NOTICE) for full component provenance and third-party notices (including the non-executable 532-byte `configs/e1600-verhdr-seed.bin` interoperability header template).

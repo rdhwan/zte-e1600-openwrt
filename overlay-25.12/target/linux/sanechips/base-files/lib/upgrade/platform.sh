@@ -1,5 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
 # sysupgrade platform glue for the ZTE ZXHN E1600 dual-slot image.
+# Adapted from Zlion-Y/zte-e2631-openwrt (lib/upgrade/platform.sh) on 2026-12-20.
 #
 # Accepts the FACTORY-format package (.bin); e1600-fwslot skips bad blocks
 # matching cspboot and stock /bin/fw_flashing.

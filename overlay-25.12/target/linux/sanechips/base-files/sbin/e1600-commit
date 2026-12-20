@@ -1,5 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
 # Disarm the first-boot auto-revert (/sbin/e1600-trial).
+# Adapted from Zlion-Y/zte-e2631-openwrt (e2631-commit) on 2026-12-20.
 touch /etc/e1600-accepted || {
 	echo "e1600-commit: cannot write /etc/e1600-accepted - is the overlay mounted?" >&2
 	exit 1

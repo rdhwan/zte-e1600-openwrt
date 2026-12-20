@@ -1,5 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
 # Re-apply E1600 queue tuning on interface up events after fw4/flowtable reloads.
+# Adapted from Zlion-Y/zte-e2631-openwrt (20-e2631-netune) on 2026-12-20.
 
 [ "$ACTION" = ifup ] || exit 0
 
