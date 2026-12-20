@@ -1,0 +1,121 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Initialize the 47 MiB userdata UBI/UBIFS volume on ZTE ZXHN E1600.
+# Adapted from Zlion-Y/zte-e2631-openwrt (e2631-userdata-init) on 2026-12-20.
+#
+#   e1600-userdata-init --plan    check the partition geometry
+#   e1600-userdata-init --auto    provision blank space or an empty UBI device
+#   E1600_CONFIRM=ERASE_USERDATA_PARTITION e1600-userdata-init --apply
+
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+FATAL="REFUSE:"
+die() { echo "$FATAL $*"; exit 1; }
+die_noformat() { echo "$FATAL $* (nothing was written)"; exit 1; }
+
+MODE=${1:-}
+case "$MODE" in
+	--plan|--auto|--apply) ;;
+	*) die "usage: $0 --plan | --auto | --apply (needs E1600_CONFIRM=ERASE_USERDATA_PARTITION)" ;;
+esac
+
+if [ "$(id -u)" != 0 ]; then die "must run as root"; fi
+if [ "$MODE" = --auto ] && ! grep -qs ' /rom squashfs ' /proc/mounts; then
+	die_noformat "automatic initialization requires a flash-backed OpenWrt boot"
+fi
+
+# 1. Locate userdata by MTD name
+idx=""
+for d in /sys/class/mtd/mtd[0-9]*; do
+	[ -r "$d/name" ] || continue
+	if [ "$(cat "$d/name")" = "userdata" ]; then idx=${d##*/mtd}; break; fi
+done
+[ -n "$idx" ] || die_noformat "no partition named userdata"
+
+base=/sys/class/mtd/mtd$idx
+off=$(cat "$base/offset") || die_noformat "cannot read $base/offset"
+size=$(cat "$base/size") || die_noformat "cannot read $base/size"
+
+# 2. Verify exact 47 MiB window directly behind both 28 MiB image slots
+[ "$off" -eq $((0x3f00000)) ] || die_noformat "mtd$idx starts at $off, expected 0x3f00000"
+[ "$size" -eq $((0x2f00000)) ] || die_noformat "mtd$idx size is $size, expected 47 MiB"
+
+# 3. Ensure not mounted and not already UBI-attached
+grep -qs "^/dev/mtd$idx " /proc/mounts && die_noformat "mtd$idx is mounted"
+for u in /sys/class/ubi/ubi[0-9]*; do
+	[ -r "$u/mtd_num" ] || continue
+	if [ "$(cat "$u/mtd_num")" = "$idx" ]; then
+		die_noformat "UBI $(basename "$u") is already attached to mtd$idx - detach it first (ubidetach -d 0)"
+	fi
+done
+
+# 4. Verify device node exists
+[ -e "/dev/mtd$idx" ] || die_noformat "no /dev/mtd$idx node"
+
+# 5. Inspect partition state before formatting
+[ "$MODE" != "--plan" ] || { echo "PLAN: verified mtd$idx is the 47 MiB userdata partition"; exit 0; }
+state=$(e1600-fwslot userdata-state) || die_noformat "cannot inspect mtd$idx"
+format=1
+case "$MODE:$state" in
+	--auto:blank) ;;
+	--auto:ubi) format=0 ;;
+	--auto:*) die_noformat "cannot automatically initialize userdata ($state)" ;;
+	--apply:no-good-blocks) die_noformat "userdata has no usable erase blocks" ;;
+	--apply:*)
+		[ "${E1600_CONFIRM:-}" = ERASE_USERDATA_PARTITION ] ||
+			die_noformat "set E1600_CONFIRM=ERASE_USERDATA_PARTITION to erase and format mtd$idx"
+		if [ "$state" != blank ]; then
+			printf 'type ERASE_USERDATA_PARTITION to proceed: '
+			read -r answer
+			[ "$answer" = ERASE_USERDATA_PARTITION ] || die_noformat "interactive confirmation not given"
+		fi ;;
+esac
+
+if [ "$format" = 1 ]; then
+	echo "APPLY: ubiformat /dev/mtd$idx -y -q"
+	ubiformat "/dev/mtd$idx" -y -q || die "ubiformat failed; userdata may be partially formatted"
+fi
+echo "APPLY: ubiattach -d 0 /dev/ubi_ctrl -m $idx"
+ubiattach -d 0 /dev/ubi_ctrl -m "$idx" || die "cannot attach userdata UBI"
+attached=1
+mnt=""
+cleanup() {
+	if [ -n "$mnt" ]; then
+		umount "$mnt" 2>/dev/null
+		rmdir "$mnt" 2>/dev/null
+	fi
+	[ "$attached" = 0 ] || ubidetach -d 0 2>/dev/null
+}
+trap cleanup EXIT
+[ "$(cat /sys/class/ubi/ubi0/mtd_num)" = "$idx" ] || die "UBI0 mapped to an unexpected MTD"
+volumes=$(cat /sys/class/ubi/ubi0/volumes_count) || die "cannot read UBI0 volume count"
+if [ "$volumes" != 0 ]; then
+	if [ "$format" = 0 ] && [ "$(cat /sys/class/ubi/ubi0_0/name 2>/dev/null)" = userdata ] &&
+	   [ "$(dd if=/dev/ubi0_0 bs=4 count=1 2>/dev/null | md5sum | cut -c1-32)" = 570471baa3a367a44fa9baef107a7216 ]; then
+		attached=0
+		echo "DONE: existing verified UBIFS userdata volume attached at /dev/ubi0_0."
+		exit 0
+	fi
+	die "UBI already contains volumes without a verified userdata filesystem"
+fi
+echo "APPLY: ubimkvol /dev/ubi0 -n 0 -N userdata -m"
+ubimkvol /dev/ubi0 -n 0 -N userdata -m || die "cannot create the userdata volume"
+
+mnt=$(mktemp -d /tmp/e1600-udfmt.XXXXXX) || die "cannot create a temporary mountpoint"
+echo "APPLY: mount -t ubifs /dev/ubi0_0 $mnt  (creates UBIFS superblock)"
+mount -t ubifs /dev/ubi0_0 "$mnt" || die "cannot initialize UBIFS on the new userdata volume"
+umount "$mnt" || die "cannot unmount the initialized volume"
+rmdir "$mnt"
+mnt=""
+
+if [ "$(dd if=/dev/ubi0_0 bs=4 count=1 2>/dev/null | md5sum | cut -c1-32)" != "570471baa3a367a44fa9baef107a7216" ]; then
+	die "volume formatted but the UBIFS superblock could not be read back"
+fi
+attached=0
+
+cat <<EOF
+DONE: the 47 MiB userdata partition is formatted and its UBIFS verified.
+      To migrate settings and enable extroot, run:
+      /etc/init.d/e1600-userdata start && reboot
+EOF

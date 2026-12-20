@@ -55,6 +55,9 @@ c) Zlion-Y/zte-e2631-openwrt
                  20-e1600-netune}
                * overlay-25.12/target/linux/sanechips/base-files/{etc/init.d/
                  e1600-trial,sbin/e1600-trial,sbin/e1600-commit}
+               * overlay-25.12/target/linux/sanechips/base-files/{lib/preinit/
+                 79_e1600_userdata,sbin/e1600-userdata-init,etc/init.d/
+                 e1600-userdata,etc/config/fstab}
                * overlay-25.12/target/linux/sanechips/image/Makefile.e1600
 
 d) Broader Sanechips / ZTE Community Research

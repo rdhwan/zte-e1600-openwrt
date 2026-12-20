@@ -1,0 +1,75 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Attach the 47 MiB userdata UBI partition during preinit only when the
+# internal JFFS2 overlay explicitly enables fstab.e1600_extroot.
+# Adapted from Zlion-Y/zte-e2631-openwrt (79_e2631_userdata) on 2026-12-20.
+
+e1600_mtd_index() {
+	local d
+	for d in /sys/class/mtd/mtd[0-9]*; do
+		[ -r "$d/name" ] || continue
+		[ "$(cat "$d/name")" = "$1" ] || continue
+		echo "${d##*/mtd}"
+		return 0
+	done
+	return 1
+}
+
+e1600_extroot_configured() {
+	local root="$1" config
+	config="$root/upper/etc/config"
+	[ -r "$config/fstab" ] || config="$root/etc/config"
+	[ -r "$config/fstab" ] || return 1
+	[ "$(uci -c "$config" -q get fstab.e1600_extroot.enabled)" = 1 ] &&
+		[ "$(uci -c "$config" -q get fstab.e1600_extroot.device)" = /dev/ubi0_0 ] &&
+		[ "$(uci -c "$config" -q get fstab.e1600_extroot.target)" = /overlay ]
+}
+
+e1600_extroot_enabled() {
+	local rootidx node devnum cfgdir enabled=1
+	rootidx=$(e1600_mtd_index rootfs_data) || return 1
+	node="/dev/mtdblock$rootidx"
+	if [ ! -b "$node" ]; then
+		devnum=$(cat "/sys/class/block/mtdblock$rootidx/dev" 2>/dev/null) || return 1
+		mknod "$node" b "${devnum%%:*}" "${devnum##*:}" || return 1
+	fi
+	cfgdir=$(mktemp -d /tmp/e1600-extroot.XXXXXX) || return 1
+	if mount -t jffs2 -o ro,noatime "$node" "$cfgdir"; then
+		e1600_extroot_configured "$cfgdir" && enabled=0
+		umount "$cfgdir" || return 1
+	fi
+	rmdir "$cfgdir"
+	return "$enabled"
+}
+
+e1600_userdata_preinit() {
+	local idx base off size ubiattach n mm
+	idx=$(e1600_mtd_index userdata) || return 0
+	base=/sys/class/mtd/mtd$idx
+	off=$(cat "$base/offset" 2>/dev/null) || return 0
+	size=$(cat "$base/size" 2>/dev/null) || return 0
+
+	# Must match the exact 47 MiB erased window behind both 28 MiB slots.
+	[ "$off" -eq $((0x3f00000)) ] || return 0
+	[ "$size" -eq $((0x2f00000)) ] || return 0
+	e1600_extroot_enabled || return 0
+
+	if ! grep -qs "^$idx\$" /sys/class/ubi/ubi[0-9]*/mtd_num 2>/dev/null; then
+		ubiattach=$(command -v ubiattach || echo /usr/sbin/ubiattach)
+		"$ubiattach" -d 0 /dev/ubi_ctrl -m "$idx" >/dev/null 2>&1 || return 0
+	fi
+
+	# /dev is a bare tmpfs in preinit: create the character device nodes.
+	for n in ubi0 ubi0_0; do
+		[ -e "/sys/class/ubi/$n/dev" ] || continue
+		[ -e "/dev/$n" ] && continue
+		mm=$(cat "/sys/class/ubi/$n/dev")
+		mknod "/dev/$n" c "${mm%%:*}" "${mm##*:}" 2>/dev/null
+	done
+
+	[ "$(cat /sys/class/ubi/ubi0/mtd_num 2>/dev/null)" = "$idx" ] || return 0
+	[ "$(cat /sys/class/ubi/ubi0_0/name 2>/dev/null)" = "userdata" ] || return 0
+	return 0
+}
+
+boot_hook_add preinit_main e1600_userdata_preinit

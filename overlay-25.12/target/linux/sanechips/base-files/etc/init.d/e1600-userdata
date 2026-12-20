@@ -1,0 +1,100 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+# Extroot activation gate for the 47 MiB userdata UBIFS partition on ZTE ZXHN E1600.
+# Adapted from Zlion-Y/zte-e2631-openwrt (etc/init.d/e2631-userdata) on 2026-12-20.
+#
+# Behaviour:
+#   - Never formats blank userdata automatically (opt-in via e1600-userdata-init --auto).
+#   - If userdata ALREADY carries a verified UBIFS volume (e.g. right after running
+#     e1600-userdata-init --auto, or after a sysupgrade on a device already using
+#     UBIFS extroot), attaches UBI0 if needed, migrates /overlay/upper only if
+#     the UBIFS volume has no /upper yet, and enables fstab.e1600_extroot=1 for
+#     the next boot.
+#
+# USE_PROCD is deliberately UNSET so rc.common executes start() directly.
+
+START=96
+
+userdata_mtd_idx() {
+	local d
+	for d in /sys/class/mtd/mtd[0-9]*; do
+		[ -r "$d/name" ] || continue
+		if [ "$(cat "$d/name")" = "userdata" ]; then
+			echo "${d##*/mtd}"
+			return 0
+		fi
+	done
+	return 1
+}
+
+vol_device() {
+	local idx
+	idx=$(userdata_mtd_idx) || return 1
+	[ "$(cat /sys/class/ubi/ubi0/mtd_num 2>/dev/null)" = "$idx" ] || return 1
+	[ "$(cat /sys/class/ubi/ubi0_0/name 2>/dev/null)" = "userdata" ] || return 1
+	[ -e /dev/ubi0_0 ] || return 1
+	echo /dev/ubi0_0
+}
+
+ubifs_formatted() {
+	# UBIFS superblock magic 0x06101831 (LE: 31 18 10 06) -> md5sum prefix
+	local dev
+	dev=$(vol_device) || return 1
+	[ "$(dd if="$dev" bs=4 count=1 2>/dev/null | md5sum | cut -c1-32)" = "570471baa3a367a44fa9baef107a7216" ]
+}
+
+active() { grep -qs ' /overlay .*ubifs' /proc/mounts; }
+
+migrate_and_enable() (
+	dev=$(vol_device) || exit 1
+	mnt=$(mktemp -d /tmp/e1600-adopt.XXXXXX) || exit 1
+	stage=""
+	trap '[ -z "$stage" ] || rm -rf "$stage"; umount "$mnt" 2>/dev/null; rmdir "$mnt"' EXIT
+	mount -t ubifs "$dev" "$mnt" || exit 1
+	if [ -d /overlay/upper ] && [ ! -e "$mnt/upper" ]; then
+		stage=$(mktemp -d "$mnt/.e1600-migrate.XXXXXX") || exit 1
+		set -o pipefail
+		tar -C /overlay -cf - upper | tar -C "$stage" -xf - || exit 1
+		mv "$stage/upper" "$mnt/upper" || exit 1
+		rmdir "$stage" || exit 1
+		stage=""
+		echo "e1600-userdata: configuration migrated to the userdata UBIFS volume" > /dev/kmsg
+	fi
+	umount "$mnt" || exit 1
+	rmdir "$mnt"
+	trap - EXIT
+	uci set fstab.e1600_extroot.enabled='1' && uci commit fstab || exit 1
+	echo "e1600-userdata: extroot enabled - /overlay moves to the 47 MiB UBIFS volume on the NEXT boot" > /dev/kmsg
+)
+
+start() {
+	if active; then
+		echo "e1600-userdata: UBIFS extroot is the live /overlay" > /dev/kmsg
+		return 0
+	fi
+	if ! grep -qs ' /overlay jffs2 rw[, ]' /proc/mounts; then
+		echo "e1600-userdata: persistent internal overlay unavailable; deferring setup" > /dev/kmsg
+		return 0
+	fi
+
+	# If userdata already has a UBI header (e.g. after sysupgrade) but is not attached yet, attach it read-safely.
+	if ! vol_device >/dev/null 2>&1; then
+		idx=$(userdata_mtd_idx) || return 0
+		if [ "$(e1600-fwslot userdata-state 2>/dev/null)" = "ubi" ]; then
+			ubiattach -d 0 /dev/ubi_ctrl -m "$idx" >/dev/null 2>&1 || return 0
+		fi
+	fi
+
+	if ubifs_formatted; then
+		cur=$(uci -q get fstab.e1600_extroot.enabled)
+		if [ "$cur" = "1" ]; then
+			echo "e1600-userdata: UBIFS volume ready and enabled; reboot to engage extroot" > /dev/kmsg
+			return 0
+		fi
+		migrate_and_enable && return 0
+		echo "e1600-userdata: formatted UBIFS volume present, enable/migrate failed; staying on internal overlay" > /dev/kmsg
+		return 0
+	fi
+
+	return 0
+}
