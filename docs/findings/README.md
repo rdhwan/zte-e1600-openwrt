@@ -17,7 +17,7 @@
 | **RAM** | **256 MiB** (`ZENTEL A3T2GF40CBF` 2 Gbit DDR3/DDR3L; `0x40000000`, `0x10000000`) | **Verified (Live Hardware & UART)** |
 | **Flash** | **128 MiB SPI-NAND** (`FORESEE FS35ND01G-S1Y2QWFI100`, WSON-8, **JEDEC `0xcd 0xea`**, 2 KiB page / 64 B OOB / 128 KiB erase, 8-bit ECC; 7 marked bad blocks at multiples of block 113) | **Verified (Live Hardware & UART)** |
 | **Dual-Slot MTD** | **28 MiB dual-slot**: `slot0` @ `0x00700000` (hdr `0x01fc0000`), `slot1` @ **`0x02300000`** (hdr `0x03bc0000`) — matches E2631 | **Verified (Live Hardware & UART)** |
-| **Wi-Fi** | **`MEDIATEK MT7915DAN` + `MT7975DN`** (AX1800 2×2 DBDC, **dual-PCIe**: `14c3:7915` on `pcie0` + `14c3:7916` on `pcie1`; `mtd3` erased `0xFF`, **on-chip eFuse** `eeFlashId=7915`) | **Verified (Live Hardware & UART)** |
+| **Wi-Fi** | **`MEDIATEK MT7915DAN` + `MT7975DN`** (AX1800 2×2 DBDC, **dual-PCIe**: `14c3:7915` on `pcie0` + `14c3:7916` on `pcie1`; factory `caldata` in `mtd2`/`wifi` JFFS2 extracted via `11-mt76-caldata`) | **Verified (Live Hardware & OpenWrt)** |
 | **Ethernet** | **4× GbE** (3 white LAN + 1 grey WAN), **4× internal GEPHYs** @ MDIO `0x0A`–`0x0D` (`OUI 0x212E54`), `PHY 0x0C` = `mac 2`, `sw_wan_port = 3`; factory MAC0 `a8:02:db:a3:a3:84` @ `mtd2` offset **`0x1e`** | **Verified (Live Hardware & UART)** *(confirm `lan1..3` jack order in `initramfs`)* |
 | **LEDs & Buttons** | 1 dual-color active-low LED (`VD2`): `GPIO 50` (`&gpio3 2`) Red, `GPIO 8` (`&gpio0 8`) Green (both ON = Yellow); active-low buttons: `GPIO 20` (`&gpio1 4`) Reset (top), `GPIO 18` (`&gpio1 2`) WPS/Mesh (bottom) | **Verified (Live Hardware & U-Boot `gpiotest`)** |
 | **USB** | **Unpopulated** (`X3` footprint empty; keep USB `status = "disabled"`) | **Verified (Live PCB Inspection)** |
@@ -57,6 +57,9 @@
 | [firmware-and-entrypoint.md](./firmware-and-entrypoint.md) | Byte-level dissection of `mtd1`–`mtd5`, `upgrade.bin`, `upgrade-brazil.bin`, OpenWrt entry paths (TFTP `uImage-ramboot`, dual-slot `cspboot`, `mkfactory`), and backup/recovery |
 | [openwrt-porting-feasibility.md](./openwrt-porting-feasibility.md) | Upstream PR #25469 & community repo audit, subsystem gap matrix, risk register, on-device recon command sheet, and phased execution plan |
 | [pre-build-checklist.md](./pre-build-checklist.md) | Actionable checkbox verification sheet (PCB, U-Boot, stock Linux DTS recon, backups, and host build prerequisites) to complete before compiling |
+| [phase2-validation-report.md](./phase2-validation-report.md) | Phase 2 live hardware validation, verified `mtd0`–`mtd7` off-device backups, and automatic dual-band Wi-Fi bring-up report |
+| [phase3-validation-report.md](./phase3-validation-report.md) | Phase 3 `v25.12.6` + Linux `6.18.55` migration, ACP coherent DMA, PPE/IDM offload, `mt76` `001`–`004` patches, curated `kmod-*.apk` build, and live throughput benchmarks |
+| [phase4-dual-slot-blueprint.md](./phase4-dual-slot-blueprint.md) | Binary-verified `slot0`/`slot1`/`tag`/`userdata` backup analysis, dual-slot `sysupgrade` & trial/rollback design, and Stock CTCC Web UI upgrade feasibility verdict |
 | [dts/upgrade-vn2.dts](./dts/upgrade-vn2.dts) | Decompiled vendor DTB from `upgrade.bin` (`V9.1.0P2_VN2`, 329 lines, SHA-256 `d5611520...`) |
 | [dts/upgrade-brazil.dts](./dts/upgrade-brazil.dts) | Decompiled vendor DTB from `upgrade-brazil.bin` (`V9.1.0P3_ZT360`, byte-identical to `upgrade-vn2.dts`) |
 
@@ -66,9 +69,9 @@
 
 1. **Phase 1 — Hardware Recon, UART & TFTP Validation — DONE**:
    - PCB inspected (`71999E1600V9_200500`), UART connected on `X1` (`115200 8N1`), full cold-boot log + U-Boot probing + TFTP download (`192.168.1.100` → `0x42000000`) captured in `logs/`.
-2. **Phase 2 — Non-Destructive Read-Only TFTP `uImage-ramboot` Bring-Up & Full Flash Backup (NEXT)**:
-   - Build a `sanechips` `initramfs` `uImage-ramboot` (`0x48008000`) with `FS35ND01G` (`0xcd 0xea`) support, **all MTD partitions `read-only`**, `nanddump`, and `kmod-mt7915e`. Boot in RAM via U-Boot `tftp` + `bootm`, dump full off-device backups of `mtd0`–`mtd7` over Ethernet to Windows PC (`192.168.1.100`), and verify SPI-NAND, Ethernet jack order, dual-PCIe MT7915 Wi-Fi + eFuse, LEDs, and buttons.
-3. **Phase 3 — Board DTS Finalization & Performance Tuning**:
-   - Lock in `lan1..lan3`/`wan` jack order, LED/button labels, dual-PCIe `MT7915DAN`, PPE/FFE/IDM hardware flow offload, and ACP coherent DMA.
-4. **Phase 4 — Persistent Flash / Dual-Slot or `mkfactory` Packaging**:
-   - Only after verified off-device backups: package persistent `sysupgrade` / factory images targeting `slot1` (`0x02300000`) first while leaving stock `mtd1` (`Bootloader`) and `mtd2`–`mtd5` completely untouched.
+2. **Phase 2 — Non-Destructive Read-Only TFTP `uImage-ramboot` Bring-Up & Full Flash Backup — DONE**:
+   - Built `sanechips` `initramfs` `uImage-ramboot` (`0x48008000`) with `FS35ND01G` (`0xcd 0xea`) support and all 8 MTD partitions `read-only`. Pulled verified off-device backups of `mtd0`–`mtd7` (plus OOB for `Bootloader`/`tag`), validated Ethernet/LEDs/buttons, and fixed automatic `caldata` extraction for dual-band Wi-Fi 6. See [phase2-validation-report.md](./phase2-validation-report.md).
+3. **Phase 3 — OpenWrt `v25.12.6` Migration, ACP Coherent DMA & PPE/IDM Offload — DONE**:
+   - Migrated to pinned OpenWrt `v25.12.6` (`64900e756efa667774214f9c6b17c113222e01f7`) + Linux `6.18.55` via `scripts/apply-overlay-25.12.sh` + `overlay-25.12/` (keeping `upstream/openwrt` untouched as rollback). Enabled `acp@a20000` coherent DMA (`&pcie0`, `&pcie1`, `&gmac/idm`), PPE + Wi-Fi IDM offload (`# CONFIG_ZX_FFE is not set`), rebased `mt76` patches `001`–`004`, and built 11 baked-in + 144 modular `kmod-*.apk` packages. Validated live on hardware (235 Mbps Wi-Fi ↔ Wi-Fi, 230–318 Mbps Wi-Fi ↔ `lan2`, 100 Mbps ISP cap, 0 bytes written to flash). See [phase3-validation-report.md](./phase3-validation-report.md).
+4. **Phase 4 — Persistent Flash / Dual-Slot Packaging & Tuning (NEXT)**:
+   - Package persistent `sysupgrade` / factory images targeting `slot1` (`0x02300000`) at `0x40008000` (unlocking full `256 MiB` RAM + `~+146 MiB` free headroom vs RAM-boot), leaving stock `mtd0` (`Bootloader`), `mtd1` (`tag`), `mtd2` (`wifi`), and stock `slot0` untouched. Include `e2631-netune` (IRQ/RPS/XPS + `ethtool -A` PAUSE off), `vm.min_free_kbytes=4096`, and `net.core.netdev_max_backlog=4096`.
