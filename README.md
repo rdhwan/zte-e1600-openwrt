@@ -1,6 +1,114 @@
-# ZTE ZXHN E1600 — OpenWrt Port
+# ZTE ZXHN E1600 — OpenWrt 25.12.6 Port
 
-OpenWrt bring-up repository for the **ZTE ZXHN E1600** (`71999E1600V9_200500`, Sanechips/ZTE `ZX279128S`), built on Linux 6.18 via the `target/linux/sanechips` work from OpenWrt PR #25469 and `zte-e2631-openwrt`.
+Production-validated **OpenWrt 25.12.6** (`Linux 6.18.55`) port for the **ZTE ZXHN E1600** (`71999E1600V9_200500`, Sanechips/ZTE `ZX279128S`), built on `target/linux/sanechips` from OpenWrt PR #25469 and `zte-e2631-openwrt`.
+
+> **Status: Phase 4 Complete — Ready for Daily Use**  
+> Persistent dual-slot SPI-NAND boot, live `sysupgrade`, 1-command rollback to stock CTCC, and **direct 1-step Stock CTCC Web UI flashing (no UART or `initramfs` required)** are all verified on live hardware.
+
+---
+
+## Hardware & Feature Summary
+
+| Feature | Details |
+|---|---|
+| **OpenWrt / Kernel** | `OpenWrt 25.12.6` + `Linux 6.18.55` (dual-core SMP soft-float ARMv7 Cortex-A9, no VFP/NEON) |
+| **Memory** | Full **256 MiB RAM** on flash boot (`248,312 kB` total, `121.2 MiB` `/tmp`, `vm.min_free_kbytes=16384`) |
+| **Storage Layout** | **128 MiB SPI-NAND** (`FS35ND01G`) with dual 28 MiB slots (`slot0` @ `0x00700000`, `slot1` @ `0x02300000`) |
+| **Writable Space** | **`11.12 MiB` JFFS2 `rootfs_data` overlay** (`10.4 MiB` free after first boot) + **`47 MiB` untouched `userdata`** (`mtd10`, ready for UBIFS `extroot`) |
+| **Wireless** | Dual-band **Wi-Fi 6 AX1800** (`MT7915DAN` + `MT7975DN`, dual-PCIe `14c3:7915` / `14c3:7916`, automatic factory `caldata` from RO `wifi` partition) |
+| **Hardware Offload** | **ACP coherent DMA** (`&pcie0`, `&pcie1`, `&gmac/idm`) + **PPE/IDM offload** + `e1600-netune` (dual-core IRQ/RPS/XPS, PAUSE off, GRO on) |
+| **Ethernet** | 4× GbE (`lan1`–`lan3` + `wan`, internal GEPHYs @ MDIO `0x0A`–`0x0D`) — measured `459 Mbps` TX / `587 Mbps` RX (peak `605 Mbps`) router-generated `iperf3` on `lan2` |
+| **Official Feeds** | `apk update && apk add` works out of the box from official `25.12.6` feeds (**9,051 packages**); `libatomic1` and `libstdcpp6` are baked in |
+| **Safety** | `Bootloader` (`mtd0`), `tag` (`mtd1`), `wifi` (`mtd2`), `usercfg` (`mtd3`), `defcfg` (`mtd4`), and `slot1-header` are strictly `read-only;` in DTS; stock `slot0` stays intact for instant rollback |
+
+---
+
+## Quick Install
+
+Build outputs are placed in the untracked `out/` directory:
+- **Factory / `sysupgrade` / Stock Web UI image**: `out/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin` (`20,972,052` bytes, SHA-256 `1cab85c6f7d62999b8352d4a080e0c58e9c2ad77ab460fdab6a8f0dec502277e`)
+- **RAM-boot installer / recovery image**: `out/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-phase4-initramfs.uImage` (`8,123,659` bytes, Load/Entry `0x48008000`, SHA-256 `da989804df4c1a9faa2d07045877f96bfb234d6f0d85dcbba83029cb537567f2`)
+
+### Method 1: Direct Stock CTCC Web UI Upgrade (Recommended — No UART Required)
+
+1. Log in to the Stock CTCC E1600 Web UI.
+2. Navigate to the firmware upgrade page and upload:
+   ```text
+   openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin
+   ```
+3. Wait for the router to flash and reboot automatically.
+   - The stock updater (`/bin/fw_flashing`) skips bad blocks natively, writes OpenWrt to the inactive **`slot 1`** with a higher `serial`, and reboots straight into OpenWrt `25.12.6`.
+   - Stock CTCC in **`slot 0`** remains completely intact as a fallback.
+
+### Method 2: UART + TFTP RAM-Boot Installer
+
+Use this path if you want to back up flash first or recover via serial console (`X1`, `115200 8N1`, interrupt U-Boot with `1`).
+
+```text
+# On U-Boot prompt (TFTP server at 192.168.1.100):
+tftp 0x42000000 openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-phase4-initramfs.uImage
+bootm 0x42000000
+```
+
+Once OpenWrt `initramfs` boots in RAM:
+1. Back up `mtd0`–`mtd7` off-device and verify SHA-256 sums before writing.
+2. Transfer `openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin` to `/tmp/` and install into `slot 1`:
+   ```sh
+   e1600-fwslot install /tmp/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin
+   reboot
+   ```
+
+> **Note**: Always use Load/Entry **`0x48008000`** (`phase4-initramfs.uImage`) for TFTP `bootm`. Loading at `0x40008000` collides with U-Boot DMA buffers.
+
+---
+
+## Upgrading OpenWrt
+
+Use the same `squashfs-factory.bin` image for future in-place upgrades via **LuCI** (`System → Backup / Flash Firmware`) or CLI:
+
+```sh
+sysupgrade /tmp/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin
+```
+
+- `sysupgrade` updates **only the currently running OpenWrt slot** in place while keeping the stock fallback slot and all factory partitions untouched.
+- **Back up your configuration first** (LuCI `Generate archive` or `sysupgrade -b /tmp/backup.tar.gz`), or place persistent packages/data on the untouched 47 MiB `userdata` partition (`mtd10`) via UBIFS `extroot`.
+
+---
+
+## Rollback, Trial Mode & Recovery
+
+- **1-Command Rollback to Stock CTCC**:
+  ```sh
+  e1600-fwslot switch && reboot
+  ```
+  Bumps the stock slot's 4-byte `verhdr.serial` without touching its kernel or rootfs and reboots straight into stock CTCC.
+- **Opt-In Trial Mode**:
+  Arming trial mode uses `e1600-trial` / `e1600-commit` (see [docs/findings/phase4-dual-slot-blueprint.md](docs/findings/phase4-dual-slot-blueprint.md#L117) for the automatic rollback timer workflow).
+- **UART Recovery**:
+  Because `Bootloader` (`mtd0`) is read-only and never overwritten, you can always interrupt U-Boot over UART (`115200 8N1`), TFTP-boot `phase4-initramfs.uImage`, and run `e1600-fwslot info` / `e1600-fwslot switch` / `e1600-fwslot install` to recover.
+
+---
+
+## Reproducible Build From Source
+
+Keep the upstream submodules clean; all board changes live in `overlay/`, `overlay-25.12/`, `configs/`, and `scripts/`.
+
+```sh
+# 1. Apply Linux 6.18 bridge, E2631 patches, and E1600 overlays onto upstream/openwrt-25.12
+./scripts/apply-overlay-25.12.sh
+
+# 2. Load the Phase 4 diffconfig and build
+cp configs/e1600-phase4-25.12.diffconfig upstream/openwrt-25.12/.config
+make -C upstream/openwrt-25.12 defconfig
+make -C upstream/openwrt-25.12 -j"$(nproc)"
+
+# 3. Verify headers, CRCs, Load/Entry addresses, FDT invariants, soft-float ABI & packages.adb vermagic
+./scripts/verify-phase4-images.sh \
+  upstream/openwrt-25.12/bin/targets/sanechips/generic/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-squashfs-factory.bin \
+  upstream/openwrt-25.12/bin/targets/sanechips/generic/openwrt-25.12.6-sanechips-generic-zte_zxhn-e1600-phase4-initramfs.uImage
+```
+
+---
 
 ## Repository Layout
 
@@ -8,43 +116,23 @@ OpenWrt bring-up repository for the **ZTE ZXHN E1600** (`71999E1600V9_200500`, S
 |---|---|---|
 | `upstream/openwrt` | Shallow git submodule (`Zlion-Y/openwrt-sanechips-mirror`, branch `pr-zte-zxhn-h3600`) | Submodule |
 | `upstream/zte-e2631-openwrt` | Shallow git submodule (`Zlion-Y/zte-e2631-openwrt`, branch `main`) | Submodule |
-| `overlay/` | E1600-specific kernel patches, DTS, image Makefile, and `base-files` overlays | Yes |
-| `configs/` | OpenWrt `.config` fragments for Phase 2 `initramfs` and later builds | Yes |
-| `scripts/` | Helper scripts to apply overlays, build, and verify images | Yes |
-| `docs/` | Phase 1 hardware findings, vendor DTS dumps, and feasibility study | Yes |
-| `logs/` | Captured UART cold-boot, U-Boot probing, and TFTP test logs | Yes |
-| `plans/` | Milestone plans for Phase 1 research and Phase 2 RAM-boot | Yes |
+| `upstream/openwrt-25.12` | Pinned OpenWrt `v25.12.6` build tree (ignored/external checkout) | Ignored |
+| `overlay/` | Base E1600 kernel patches, DTS, and `base-files` overlays | Yes |
+| `overlay-25.12/` | Phase 3 & 4 `v25.12.6` overlays: bad-block-safe `042` patch, `zx279128s-slotpart.c`, `e1600-fwslot`, `e1600-mkfactory.mjs`, rebased `mt76` `001`–`004`, DTS, and `Makefile.e1600` | Yes |
+| `configs/` | OpenWrt `.config` fragments (including `e1600-phase4-25.12.diffconfig`) and `verhdr` seed | Yes |
+| `scripts/` | `apply-overlay-25.12.sh`, `verify-phase4-images.sh`, `verify-ramboot.sh`, `apply-overlay.sh` | Yes |
+| `docs/` | Hardware findings, DTS analysis, porting reports, and security audit | Yes |
+| `logs/` | Captured UART cold-boot, U-Boot probing, and OpenWrt validation logs | Yes |
+| `plans/` | Milestone plans for Phase 1–4 | Yes |
+| `out/` | Local build output directory containing compiled `.bin` and `.uImage` images | Ignored |
 | `backups/` | Off-device `nanddump` flash backups (`mtd0`–`mtd7`) | Ignored |
 | `materials/` | Vendor firmware dumps and conversion files | Ignored |
 
-> Keep `upstream/openwrt` and `upstream/zte-e2631-openwrt` clean; apply board changes via `overlay/` and `scripts/`.
+## Documentation
 
-## Verified Hardware (Phase 1 + Phase 2 Live Bring-Up)
-
-| Component | Verified Value |
-|---|---|
-| SoC | `ZX279128S@A9,1000MHZ` (`ZX279128R` silkscreen), dual-core ARMv7 Cortex-A9 (`414fc091`) |
-| ABI / FPU | Soft-float ARMv7 (`# CONFIG_VFP is not set`; no VFP, no NEON, no hw div) |
-| RAM | 256 MiB DDR3/DDR3L (`ZENTEL A3T2GF40CBF`, `0x40000000`, `mem=256M`) |
-| SPI-NAND | 128 MiB `FORESEE FS35ND01G-S1Y2QWFI100` (`0xcd 0xea`, 2 KiB page, 64 B OOB, 128 KiB erase, 4-bit on-die ECC per 512 B) |
-| OpenWrt MTD (`mtd0`–`mtd7`) | `mtd0` `Bootloader` (`0x00000000`), `mtd1` `tag` (`0x00100000`), `mtd2` `wifi` (`0x00200000`), `mtd3` `usercfg` (`0x00300000`), `mtd4` `defcfg` (`0x00500000`), `mtd5` `slot0` (`0x00700000`), `mtd6` `slot1` (`0x02300000`), `mtd7` `userdata` (`0x03f00000`) |
-| Dual-Slot MTD | 28 MiB slots: `slot0` @ `0x00700000` (hdr `0x01fc0000`), `slot1` @ `0x02300000` (hdr `0x03bc0000`) |
-| Wi-Fi | Dual-PCIe `MT7915DAN` + `MT7975DN` (`14c3:7915` on `pcie0`, `14c3:7916` on `pcie1`), calibrated from `mtd2` (`wifi`) JFFS2 `caldata` (`0xe00` B, `15 79` magic) |
-| Ethernet | 4x GbE, 4x internal GEPHYs @ MDIO `0x0A`–`0x0D` (`OUI 0x212E54`), `sw_wan_port = 3`, MAC0 @ `mtd1+0x1e` (`tag`) |
-| LEDs | Active-low dual-color `VD2`: `GPIO 50` (`&gpio3 2`) Red, `GPIO 8` (`&gpio0 8`) Green |
-| Buttons | Active-low: `GPIO 20` (`&gpio1 4`) Reset, `GPIO 18` (`&gpio1 2`) WPS/Mesh |
-| USB | Unpopulated (`X3` empty); keep `status = "disabled"` |
-| Bootloader | Stock U-Boot `2013.04` (UART `X1` `115200 8N1`, interrupt `1`) |
-
-## Phase 2 Status & Safety Rules
-
-**Phase 2 read-only RAM-boot is verified** (automatic Wi-Fi bring-up confirmed on `f9c43595...` with `phy0` `aa:02:db:a3:a3:86` + `phy1` `aa:02:db:a3:a3:87`, `HE20`/`HE80`; all 8 MTD partitions backed up off-device with SHA-256 verification).
-
-1. **Read-only flash in `initramfs`**: Mark all SPI-NAND MTD partitions `read-only;` during RAM-boot validation.
-2. **Load address `0x48008000`**: Always use `Build/uImage-ramboot` (`0x48008000`) for TFTP `bootm`; `0x40008000` collides with U-Boot DMA buffers.
-3. **Never touch stock `mtd0` (`Bootloader`)** or overwrite `mtd1`–`mtd4` (`tag`, `wifi`, `usercfg`, `defcfg`).
-4. **Back up before any write**: Dump and SHA-256 verify `mtd0`–`mtd7` off-device into `backups/` over Ethernet from the RAM-booted `initramfs` before attempting any persistent flash operation.
-5. **Soft-float only**: Compile OpenWrt with `CPU_TYPE:=cortex-a9` (no VFP/NEON).
-6. **L2C deadlock mitigation**: Keep `zte,l2c-io-read-lock;` enabled alongside the PL310 and `mt76` outer-cache serialization patches.
-
-See [docs/findings/README.md](docs/findings/README.md) for the full feasibility study and [plans/zte-e1600-phase2-ramboot/README.md](plans/zte-e1600-phase2-ramboot/README.md) for the Phase 2 milestone plan.
+- [docs/findings/README.md](docs/findings/README.md) — Hardware summary, gotchas, index, and 4-phase roadmap
+- [docs/findings/phase4-validation-report.md](docs/findings/phase4-validation-report.md) — Final Phase 4 release & live hardware validation report
+- [docs/findings/phase4-dual-slot-blueprint.md](docs/findings/phase4-dual-slot-blueprint.md) — Dual-slot layout, bad-block map, `sysupgrade`, and trial/rollback design
+- [docs/findings/phase3-validation-report.md](docs/findings/phase3-validation-report.md) — OpenWrt `v25.12.6` migration, ACP coherent DMA, and PPE/IDM offload benchmarks
+- [docs/findings/phase2-validation-report.md](docs/findings/phase2-validation-report.md) — Initial read-only RAM-boot bring-up & verified backups
+- [docs/findings/stock-firmware-security-audit.md](docs/findings/stock-firmware-security-audit.md) — Security audit of stock CTCC `slot0` firmware
