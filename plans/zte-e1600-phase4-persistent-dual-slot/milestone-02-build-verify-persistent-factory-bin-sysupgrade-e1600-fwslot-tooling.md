@@ -9,6 +9,6 @@ Port mkfactory.mjs, e1600-fwslot, lib/upgrade/platform.sh, and trial/commit roll
 3. Run scripts/verify-phase4-images.sh confirming load=0x40008000, CRCs, SquashFS/bad-block bounds, RO Bootloader/tag/wifi, ACP invariant, and soft-float ABI.
 
 ## Todos
-- [ ] [build] Port mkfactory.mjs, e1600-fwslot, lib/upgrade/platform.sh, and trial/commit rollback
-- [ ] [build] Build Phase 4 v25.12.6 persistent factory/sysupgrade and updated initramfs images
-- [ ] [build] Author and pass scripts/verify-phase4-images.sh offline safety and CRC checks
+- [x] [build] Port mkfactory.mjs, e1600-fwslot, lib/upgrade/platform.sh, and trial/commit rollback
+- [x] [build] Build Phase 4 v25.12.6 persistent factory/sysupgrade and updated initramfs images
+- [x] [build] Author and pass scripts/verify-phase4-images.sh offline safety and CRC checks
