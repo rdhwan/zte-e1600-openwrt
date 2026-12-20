@@ -1,0 +1,196 @@
+From: E1600 OpenWrt port
+Subject: [PATCH] mtd: skip bad blocks in mtdblock and mtdsplit_squashfs
+
+When a SquashFS rootfs image is flashed sequentially onto SPI-NAND skipping
+bad eraseblocks, raw partition-relative offsets in mtdblock and
+mtdsplit_squashfs desynchronize from the logical image layout after the
+first bad block.
+
+Build a logical-to-physical good-eraseblock map in mtdblock_open() for
+MTD devices that can have bad blocks, and translate eraseblock lookups
+in do_cached_read() and do_cached_write().
+
+In mtdsplit_parse_squashfs(), walk good eraseblocks to map the rounded
+logical end of the SquashFS image to the physical offset of the trailing
+overlay/rootfs_data partition.
+
+--- a/drivers/mtd/mtdblock.c
++++ b/drivers/mtd/mtdblock.c
+@@ -10,6 +10,7 @@
+ #include <linux/init.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
++#include <linux/math64.h>
+ #include <linux/sched.h>
+ #include <linux/slab.h>
+ #include <linux/types.h>
+@@ -29,6 +30,8 @@
+ 	unsigned long cache_offset;
+ 	unsigned int cache_size;
+ 	enum { STATE_EMPTY, STATE_CLEAN, STATE_DIRTY } cache_state;
++	u32 *bb_map;
++	u32 nr_good_eb;
+ };
+ 
+ /*
+@@ -125,40 +128,49 @@
+ 		unsigned long sect_start = (pos/sect_size)*sect_size;
+ 		unsigned int offset = pos - sect_start;
+ 		unsigned int size = sect_size - offset;
++		loff_t phys_start = sect_start;
+ 		if( size > len )
+ 			size = len;
+ 
++		if (mtdblk->bb_map) {
++			u32 eb = pos / sect_size;
++
++			if (eb >= mtdblk->nr_good_eb)
++				return -EIO;
++			phys_start = (loff_t)mtdblk->bb_map[eb] * sect_size;
++		}
++
+ 		if (size == sect_size) {
+ 			/*
+ 			 * We are covering a whole sector.  Thus there is no
+ 			 * need to bother with the cache while it may still be
+ 			 * useful for other partial writes.
+ 			 */
+-			ret = erase_write (mtd, pos, size, buf);
++			ret = erase_write (mtd, phys_start + offset, size, buf);
+ 			if (ret)
+ 				return ret;
+ 		} else {
+ 			/* Partial sector: need to use the cache */
+ 
+ 			if (mtdblk->cache_state == STATE_DIRTY &&
+-			    mtdblk->cache_offset != sect_start) {
++			    mtdblk->cache_offset != (unsigned long)phys_start) {
+ 				ret = write_cached_data(mtdblk);
+ 				if (ret)
+ 					return ret;
+ 			}
+ 
+ 			if (mtdblk->cache_state == STATE_EMPTY ||
+-			    mtdblk->cache_offset != sect_start) {
++			    mtdblk->cache_offset != (unsigned long)phys_start) {
+ 				/* fill the cache with the current sector */
+ 				mtdblk->cache_state = STATE_EMPTY;
+-				ret = mtd_read(mtd, sect_start, sect_size,
++				ret = mtd_read(mtd, phys_start, sect_size,
+ 					       &retlen, mtdblk->cache_data);
+ 				if (ret && !mtd_is_bitflip(ret))
+ 					return ret;
+ 				if (retlen != sect_size)
+ 					return -EIO;
+ 
+-				mtdblk->cache_offset = sect_start;
++				mtdblk->cache_offset = (unsigned long)phys_start;
+ 				mtdblk->cache_size = sect_size;
+ 				mtdblk->cache_state = STATE_CLEAN;
+ 			}
+@@ -199,9 +211,18 @@
+ 		unsigned long sect_start = (pos/sect_size)*sect_size;
+ 		unsigned int offset = pos - sect_start;
+ 		unsigned int size = sect_size - offset;
++		loff_t phys_start = sect_start;
+ 		if (size > len)
+ 			size = len;
+ 
++		if (mtdblk->bb_map) {
++			u32 eb = pos / sect_size;
++
++			if (eb >= mtdblk->nr_good_eb)
++				return -EIO;
++			phys_start = (loff_t)mtdblk->bb_map[eb] * sect_size;
++		}
++
+ 		/*
+ 		 * Check if the requested data is already cached
+ 		 * Read the requested amount of data from our internal cache if it
+@@ -209,10 +230,10 @@
+ 		 * from flash.
+ 		 */
+ 		if (mtdblk->cache_state != STATE_EMPTY &&
+-		    mtdblk->cache_offset == sect_start) {
++		    mtdblk->cache_offset == (unsigned long)phys_start) {
+ 			memcpy (buf, mtdblk->cache_data + offset, size);
+ 		} else {
+-			ret = mtd_read(mtd, pos, size, &retlen, buf);
++			ret = mtd_read(mtd, phys_start + offset, size, &retlen, buf);
+ 			if (ret && !mtd_is_bitflip(ret))
+ 				return ret;
+ 			if (retlen != size)
+@@ -265,6 +286,23 @@
+ 		pr_warn_ratelimited("%s: MTD device '%s' is NAND, please consider using UBI block devices instead.\n",
+ 			mbd->tr->name, mbd->mtd->name);
+ 
++	if (mtd_can_have_bb(mbd->mtd) && mbd->mtd->erasesize) {
++		u32 nr_eb = div_u64(mbd->mtd->size, mbd->mtd->erasesize);
++		u32 eb, good = 0;
++		u32 *map;
++
++		map = kcalloc(nr_eb, sizeof(u32), GFP_KERNEL);
++		if (!map)
++			return -ENOMEM;
++		for (eb = 0; eb < nr_eb; eb++) {
++			if (mtd_block_isbad(mbd->mtd,
++					    (loff_t)eb * mbd->mtd->erasesize) <= 0)
++				map[good++] = eb;
++		}
++		mtdblk->bb_map = map;
++		mtdblk->nr_good_eb = good;
++	}
++
+ 	/* OK, it's not open. Create cache info for it */
+ 	mtdblk->count = 1;
+ 	mutex_init(&mtdblk->cache_mutex);
+@@ -297,6 +335,9 @@
+ 		if (mbd->writable)
+ 			mtd_sync(mbd->mtd);
+ 		vfree(mtdblk->cache_data);
++		kfree(mtdblk->bb_map);
++		mtdblk->bb_map = NULL;
++		mtdblk->nr_good_eb = 0;
+ 	}
+ 
+ 	pr_debug("ok\n");
+--- a/drivers/mtd/mtdsplit/mtdsplit_squashfs.c
++++ b/drivers/mtd/mtdsplit/mtdsplit_squashfs.c
+@@ -30,6 +30,7 @@ mtdsplit_parse_squashfs(struct mtd_info *master,
+ 	struct mtd_info *parent_mtd;
+ 	size_t part_offset;
+ 	size_t squashfs_len;
++	size_t squashfs_end;
+ 	int err;
+ 
+ 	err = mtd_get_squashfs_len(master, 0, &squashfs_len);
+@@ -47,8 +48,27 @@ mtdsplit_parse_squashfs(struct mtd_info *master,
+ 	}
+ 
+ 	part->name = ROOTFS_SPLIT_NAME;
+-	part->offset = mtd_roundup_to_eb(part_offset + squashfs_len,
+-					 parent_mtd) - part_offset;
++	squashfs_end = mtd_roundup_to_eb(part_offset + squashfs_len,
++					 parent_mtd) - part_offset;
++	if (mtd_can_have_bb(master) && master->erasesize) {
++		loff_t phys = 0;
++		size_t good = 0;
++
++		while (good < squashfs_end && (uint64_t)phys < master->size) {
++			if (mtd_block_isbad(master, phys) <= 0)
++				good += master->erasesize;
++			phys += master->erasesize;
++		}
++		part->offset = phys;
++	} else {
++		part->offset = squashfs_end;
++	}
++
++	if (part->offset >= master->size) {
++		kfree(part);
++		return 0;
++	}
++
+ 	part->size = mtd_rounddown_to_eb(master->size - part->offset, master);
+ 
+ 	*pparts = part;

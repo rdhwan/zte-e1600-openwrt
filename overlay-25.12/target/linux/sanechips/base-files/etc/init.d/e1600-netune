@@ -1,0 +1,26 @@
+#!/bin/sh /etc/rc.common
+# Dual-core load spreading for the E1600 gmac ports, applied every boot.
+START=20
+# USE_PROCD is deliberately UNSET so rc.common executes start() directly.
+
+PORTS="lan1 lan2 lan3 wan"
+
+start() {
+	[ -w /proc/sys/net/core/rps_sock_flow_entries ] && \
+		echo 1024 > /proc/sys/net/core/rps_sock_flow_entries 2>/dev/null
+
+	/sbin/e1600-netune-apply
+
+	if command -v ethtool >/dev/null 2>&1; then
+		for ifn in $PORTS; do
+			[ -d "/sys/class/net/$ifn" ] || continue
+			ethtool -A "$ifn" rx off tx off 2>/dev/null
+			ethtool -K "$ifn" gro on 2>/dev/null
+		done
+	fi
+
+	irq=$(grep -m1 '92000000.ethernet' /proc/interrupts 2>/dev/null | sed 's/:.*//;s/^ *//')
+	if [ -n "$irq" ] && [ -w "/proc/irq/$irq/smp_affinity" ]; then
+		echo 2 > "/proc/irq/$irq/smp_affinity" 2>/dev/null
+	fi
+}

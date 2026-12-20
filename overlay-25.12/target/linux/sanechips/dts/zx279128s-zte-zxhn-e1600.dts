@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause
 /*
- * ZTE ZXHN E1600 (Phase 3 Milestone 3 read-only RAM-boot with ACP & IDM/PPE offload):
+ * ZTE ZXHN E1600 (Phase 4 persistent dual-slot layout with ACP & IDM/PPE offload):
  * Sanechips ZX279128S SoC, 256 MiB DDR, 128 MiB Foresee FS35ND01G SPI-NAND,
  * 3x LAN + 1x WAN on the four integrated GbE PHYs, dual-PCIe MT7915D Wi-Fi 6
  * (factory caldata in mtd2/wifi JFFS2; no USB populated on X3).
  *
- * SAFETY: Every SPI-NAND partition is marked read-only so Phase 3 ramboot
- * cannot modify flash.
+ * SAFETY: Bootloader, tag, wifi, usercfg, defcfg, and slot1-header are
+ * marked read-only. Volatile bad-block retirement is restricted to the exact
+ * 47 MiB erased userdata window (0x03f00000..0x06e00000); stock ctcap/status
+ * at 0x06e00000..0x07f00000 are left untouched.
  *
  * ROLLBACK SAFETY: This DTS lives in overlay-25.12/ (not overlay/) so
  * dma-coherent is enabled ONLY when zx279128s_acp_init() is built in.
@@ -243,16 +245,21 @@
 		spi-max-frequency = <50000000>;
 		spi-rx-bus-width = <2>;
 		spi-tx-bus-width = <1>;
+		zte,volatile-bad-block-range = <0x03f00000 0x02f00000>;
 
 		/*
 		 * Foresee FS35ND01G (0xcd 0xea): 128 MiB, 2 KiB pages,
-		 * 128 KiB erase blocks. All partitions are strictly read-only
-		 * during Phase 3 ramboot bring-up.
+		 * 128 KiB erase blocks. Fixed 10-row layout parsed by
+		 * zx279128s-slotpart so rootfs stays mtd7 (/dev/mtdblock7).
 		 */
 		partitions {
-			compatible = "fixed-partitions";
+			compatible = "zte,zx279128s-slotpart";
 			#address-cells = <1>;
 			#size-cells = <1>;
+			zte,slot0 = <0x00700000 0x01c00000>;
+			zte,slot1 = <0x02300000 0x01c00000>;
+			zte,fs-delta = <0x00400000>;
+			zte,hdr-delta = <0x01400000>;
 
 			partition@0 {
 				label = "Bootloader";
@@ -299,19 +306,30 @@
 			partition@700000 {
 				label = "slot0";
 				reg = <0x00700000 0x01c00000>;
-				read-only;
 			};
 
 			partition@2300000 {
 				label = "slot1";
 				reg = <0x02300000 0x01c00000>;
+			};
+
+			/* Dynamically adjusted by zx279128s-slotpart (mtd7) */
+			partition@2700000 {
+				label = "rootfs";
+				reg = <0x02700000 0x01020000>;
+			};
+
+			/* Dynamically adjusted by zx279128s-slotpart (mtd8) */
+			partition@3720000 {
+				label = "slot1-header";
+				reg = <0x03720000 0x00020000>;
 				read-only;
 			};
 
+			/* Exact 47 MiB erased window; ctcap/status untouched */
 			partition@3f00000 {
 				label = "userdata";
-				reg = <0x03f00000 0x04100000>;
-				read-only;
+				reg = <0x03f00000 0x02f00000>;
 			};
 		};
 	};

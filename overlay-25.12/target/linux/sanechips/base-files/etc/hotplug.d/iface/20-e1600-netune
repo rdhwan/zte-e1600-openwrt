@@ -1,0 +1,16 @@
+#!/bin/sh
+# Re-apply E1600 queue tuning on interface up events after fw4/flowtable reloads.
+
+[ "$ACTION" = ifup ] || exit 0
+
+case "$INTERFACE" in
+lan|wan) ;;
+*) exit 0 ;;
+esac
+
+(
+	sleep 4
+	/sbin/e1600-netune-apply
+	sleep 5
+	/sbin/e1600-netune-apply
+) &

@@ -14,14 +14,19 @@ TARGET_DIR="${OPENWRT_DIR}/${TARGET_REL}"
 TARGET_PATCH_DIR="${TARGET_DIR}/patches-6.18"
 
 E2631_PATCHES=(
+	"029-mtd-jffs2-program-once-clean-marker-in-data.patch"
+	"030-jffs2-skip-rest-of-block-after-in-data-marker.patch"
 	"031-pci-gate-link-retrain-speed-lift-by-vendor-device.patch"
+	"033-mtd-parsers-add-ZX279128S-slot-partition-parser.patch"
 	"034-zte-add-the-ZX279128S-FFE-control-plane.patch"
 	"035-net-ethernet-zte-build-the-ZX279128S-IDM-offload.patch"
 	"036-mtd-spinand-fix-support-for-FORESEE.patch"
+	"039-mtd-spinand-preserve-e2631-bad-block-markers.patch"
 )
 
 E2631_FILES=(
 	"arch/arm/mach-zte/zx279128s.c"
+	"drivers/mtd/parsers/zx279128s-slotpart-core.c"
 	"drivers/net/ethernet/zte/zx-ffe-ops.h"
 	"drivers/net/ethernet/zte/zx279128s-eth.h"
 	"drivers/net/ethernet/zte/zx279128s-ffe.c"
@@ -91,9 +96,11 @@ Default (no arguments):
      without touching dl/, build_dir/, staging_dir/, tmp/, .config, or feeds/.
   2. Bridges Linux 6.18 generic files, target/linux/sanechips/, and
      crypto/lib/netfilter/netsupport/other kernel module makefiles from upstream/openwrt/.
-  3. Copies audited E2631 patches (031, 034, 035, 036) and SoC-generic
-     ACP/PPE/IDM/FFE kernel files from upstream/zte-e2631-openwrt.
-  4. Sets '# CONFIG_ZX_FFE is not set' in target config-6.18.
+  3. Copies audited E2631 patches (029, 030, 031, 033, 034, 035, 036, 039)
+     and SoC-generic ACP/PPE/IDM/FFE + slotpart-core kernel files from
+     upstream/zte-e2631-openwrt.
+  4. Configures ZX_FFE=n, MTD_ZX279128S_SLOTPART=y, and CMDLINE_FORCE in
+     target config-6.18.
   5. Applies overlay/ and overlay-25.12/ onto upstream/openwrt-25.12/.
   6. Hooks -include Makefile.e1600 into target/linux/sanechips/image/Makefile.
 
@@ -195,12 +202,27 @@ for rel in "${E2631_FILES[@]}"; do
 	echo "Copied E2631 file: ${rel}"
 done
 
-# Ensure CONFIG_ZX_FFE is explicitly disabled so oldconfig never prompts
+# Ensure Phase 4 kernel config defaults are set idempotently without duplicates
 CONFIG_618="${TARGET_DIR}/config-6.18"
 if [[ -f "${CONFIG_618}" ]]; then
-	sed -i '/^CONFIG_ZX_FFE=/d;/^# CONFIG_ZX_FFE is not set$/d' "${CONFIG_618}"
-	printf '\n# CONFIG_ZX_FFE is not set\n' >> "${CONFIG_618}"
-	echo "Ensured '# CONFIG_ZX_FFE is not set' in ${TARGET_REL}/config-6.18."
+	sed -i \
+		-e '/^CONFIG_ZX_FFE=/d' \
+		-e '/^# CONFIG_ZX_FFE is not set$/d' \
+		-e '/^CONFIG_MTD_ZX279128S_SLOTPART=/d' \
+		-e '/^# CONFIG_MTD_ZX279128S_SLOTPART is not set$/d' \
+		-e '/^CONFIG_CMDLINE_FORCE=/d' \
+		-e '/^# CONFIG_CMDLINE_FORCE is not set$/d' \
+		-e '/^CONFIG_CMDLINE=/d' \
+		-e '/^# CONFIG_CMDLINE is not set$/d' \
+		"${CONFIG_618}"
+	cat >> "${CONFIG_618}" <<'EOF'
+
+# CONFIG_ZX_FFE is not set
+CONFIG_MTD_ZX279128S_SLOTPART=y
+CONFIG_CMDLINE_FORCE=y
+CONFIG_CMDLINE="console=ttyAMA0,115200n8 root=/dev/mtdblock7"
+EOF
+	echo "Updated ${TARGET_REL}/config-6.18 with Phase 4 defaults."
 fi
 
 # Apply base overlay/

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Re-apply queue tuning for ZTE ZXHN E1600 Ethernet ports and mt76 TX thread.
+for ifn in lan1 lan2 lan3 wan; do
+	[ -d "/sys/class/net/$ifn" ] || continue
+	for q in /sys/class/net/$ifn/queues/rx-*; do
+		[ -d "$q" ] || continue
+		echo 1 > "$q/rps_cpus" 2>/dev/null
+		echo 256 > "$q/rps_flow_cnt" 2>/dev/null
+	done
+	for q in /sys/class/net/$ifn/queues/tx-*; do
+		[ -d "$q" ] || continue
+		echo 2 > "$q/xps_cpus" 2>/dev/null
+	done
+done
+# Pin mt76 TX worker on CPU0, away from the gmac IRQ and IDM NAPI on CPU1.
+for p in $(pgrep mt76-tx); do
+	taskset -p 1 "$p" >/dev/null 2>&1
+done
+true
