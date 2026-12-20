@@ -9,6 +9,6 @@ RAM-boot the v25.12.6 + Linux 6.18.55 read-only initramfs on the live E1600 and 
 3. Stress-test wired Gigabit NAT + 5 GHz Wi-Fi throughput under ACP coherent DMA + PPE/FFE/IDM offload and verify 1 Gbps link on all 4 Ethernet ports.
 
 ## Todos
-- [ ] [build] RAM-boot v25.12.6 + 6.18.55 read-only initramfs on live E1600
-- [ ] [build] Verify LuCI, apk update (official 25.12.6 feeds), and installing a =m kmod package
-- [ ] [build] Validate Wi-Fi 6 AP, 1 Gbps Ethernet, and stability under ACP DMA + PPE/FFE/IDM offload
+- [x] [build] RAM-boot v25.12.6 + 6.18.55 read-only initramfs on live E1600
+- [x] [build] Verify LuCI, apk update (official 25.12.6 feeds), and installing a =m kmod package
+- [x] [build] Validate Wi-Fi 6 AP, 1 Gbps Ethernet, and stability under ACP DMA + PPE/FFE/IDM offload
