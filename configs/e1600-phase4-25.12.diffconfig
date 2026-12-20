@@ -93,3 +93,6 @@ CONFIG_PACKAGE_e1600-fwslot=y
 CONFIG_PACKAGE_ethtool=y
 CONFIG_PACKAGE_ubi-utils=y
 CONFIG_PACKAGE_block-mount=y
+# Toolchain runtimes required by upstream 25.12.6 feed packages (e.g. iperf3, C++ apps)
+CONFIG_PACKAGE_libatomic=y
+CONFIG_PACKAGE_libstdcpp=y
